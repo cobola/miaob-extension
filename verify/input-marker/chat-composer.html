@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>miaob repro — chat input</title>
+<style>
+  html, body { margin: 0; height: 100%; font-family: -apple-system, "PingFang SC", sans-serif; }
+  body { background: #1f2126; display: flex; align-items: flex-end; justify-content: center; }
+  /* 模拟截图里的聊天输入卡片：固定高度 + 圆角 + 内部有 + 按钮 */
+  .composer {
+    width: 760px;
+    margin: 24px;
+    background: #2b2f37;
+    border: 1px solid #3a3f4a;
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 200px;
+    box-sizing: border-box;
+  }
+  #prompt { flex: 1 1 auto; min-height: 0; outline: none; color: #e6e8ec; font-size: 20px; line-height: 1.5; overflow: auto; }
+  #prompt:empty::before { content: attr(data-placeholder); color: #7b8494; }
+  .plus { width: 56px; height: 56px; border-radius: 50%; background: #3a3f4a; color: #c9ced8; display: flex; align-items: center; justify-content: center; font-size: 30px; flex: 0 0 auto; }
+</style>
+</head>
+<body>
+  <div class="composer" id="composer">
+    <div id="prompt" contenteditable="true" data-placeholder="问问妙笔…"></div>
+    <div class="plus" id="plus">+</div>
+  </div>
+  <pre id="result" style="position:fixed;left:0;top:0;z-index:99999;background:#000;color:#0f0;font-size:9px;max-width:100%"></pre>
+
+  <script>
+    // ===== chrome API 垫片：让真实 dist/content.js 在普通页面里跑起来 =====
+    // CHECK_BLOCKS 用真实服务端 typo 规则引擎（miaob-server 编译产物）本地应答，
+    // 只替换网络传输层，检测逻辑与线上一致。
+    window.__store = {};
+    const listeners = [];
+    let typoChecker = null;
+
+    window.chrome = {
+      runtime: {
+        id: 'repro',
+        lastError: undefined,
+        onMessage: { addListener: (fn) => listeners.push(fn) },
+        sendMessage: (msg, cb) => {
+          const respond = (p) => { if (cb) setTimeout(() => cb(p), 0); };
+          if (!msg || typeof msg !== 'object') return respond({ success: false, error: 'bad message' });
+          if (msg.type === 'GET_CONFIG') {
+            return respond({ success: true, data: {
+              apiUrl: 'http://repro.invalid', enabled: true, autoCheck: true,
+              debounceMs: 300, minLength: 4, checkOnBlur: true,
+            }});
+          }
+          if (msg.type === 'CREATE_ANONYMOUS') {
+            return respond({ success: true, data: { userId: 'u_repro', credits: 0, inviteCode: 'x', isActivated: false } });
+          }
+          if (msg.type === 'CHECK_BLOCKS') {
+            const blocks = ((msg.data || {}).blocks || []).map((b) => {
+              const errs = typoChecker ? typoChecker.check(b.text) : [];
+              return { id: b.id, hash: b.hash, matches: errs.map((e) => ({
+                kind: 'error', start: e.start, end: e.end,
+                matchedText: b.text.slice(e.start, e.end), error: e,
+              })) };
+            });
+            return respond({ success: true, data: { blocks, quota: { remaining: 999, isPaid: false, used: 1, limit: 1000 } } });
+          }
+          respond({ success: true, data: {} });
+        },
+      },
+      storage: {
+        local: {
+          get: (keys, cb) => { const r = {}; (Array.isArray(keys) ? keys : [keys]).forEach(k => { if (k in window.__store) r[k] = window.__store[k]; }); if (cb) setTimeout(() => cb(r), 0); },
+          set: (obj, cb) => { Object.assign(window.__store, obj); if (cb) setTimeout(() => cb(), 0); },
+        },
+        sync: {
+          get: (keys, cb) => { const r = {}; (Array.isArray(keys) ? keys : [keys]).forEach(k => { if (k in window.__store) r[k] = window.__store[k]; }); if (cb) setTimeout(() => cb(r), 0); },
+          set: (obj, cb) => { Object.assign(window.__store, obj); if (cb) setTimeout(() => cb(), 0); },
+        },
+      },
+      i18n: { getMessage: (key, subs) => {
+        const d = { marker_summary: '发现 $1 处问题', marker_more: '还有 $1 处问题未展开',
+          marker_noService: '妙笔未连接到检查服务: $1', marker_suggestion: '建议：$1', marker_fix: '修复',
+          ct_serverUnavailable: '检查服务不可用', ct_connectFailed: '连接失败' };
+        let s = d[key] || key;
+        (subs || []).forEach((v, i) => { s = s.replace('$' + (i + 1), String(v)); });
+        return s;
+      }},
+    };
+  </script>
+
+  <script>
+// 被测产物：默认 ./content.js，可用 ?bundle=xxx.js 覆盖（相对本文件）
+window.__BUNDLE__ = new URLSearchParams(location.search).get('bundle') || './content.js';
+document.head.insertAdjacentHTML('beforeend',
+  `<link rel="stylesheet" href="${window.__BUNDLE__.replace(/\.js$/, '.css')}">`);
+</script>
+<script src="./typo.js"></script>
+<script>typoChecker = new TypoBundle.TypoChecker();</script>
+<script>document.write(`<script src="${window.__BUNDLE__}"><\/script>`);</script>
+  <script src="./typo.js"></script>
+  <script>typoChecker = new TypoBundle.TypoChecker();</script>
+  <script>
+    document.write(`<script src="${window.__BUNDLE__}"><\/script>`);
+  </script>
+
+  <script>
+    const out = [];
+    const snap = (label) => {
+      const el = document.getElementById('prompt');
+      const composer = document.getElementById('composer');
+      const panel = document.querySelector('.miaob-error-panel');
+      const chip = document.querySelector('.miaob-error-chip');
+      const r = el.getBoundingClientRect();
+      const cr = composer.getBoundingClientRect();
+      const active = document.activeElement;
+      out.push({
+        label,
+        text: el.textContent,
+        // 宿主结构是否被插件改动
+        promptParent: (() => { const p = el.parentElement; return p.id || p.tagName + '.' + (p.className || ''); })(),
+        composerChildren: [...composer.children].map(c => c.tagName + (c.id ? '#' + c.id : '') + (c.className ? '.' + c.className : '')),
+        panelPresent: !!panel,
+        panelText: panel ? panel.textContent.replace(/\s+/g, ' ').trim() : null,
+        chipPresent: !!chip,
+        chipText: chip ? chip.textContent.replace(/\s+/g, ' ').trim() : null,
+        chipPointerEvents: chip ? getComputedStyle(chip).pointerEvents : null,
+        panelPointerEvents: panel ? getComputedStyle(panel).pointerEvents : null,
+        chipOverlapsPrompt: (() => {
+          if (!chip) return false;
+          const c = chip.getBoundingClientRect();
+          return !(c.right <= r.left || c.left >= r.right || c.bottom <= r.top || c.top >= r.bottom);
+        })(),
+        // 面板是否压住了输入框 / "+" 按钮
+        panelOverlapsPrompt: (() => {
+          if (!panel) return false;
+          const pr = panel.getBoundingClientRect();
+          return !(pr.right <= r.left || pr.left >= r.right || pr.bottom <= r.top || pr.top >= r.bottom);
+        })(),
+        // 输入框可用面积（塌陷 = 变矮）
+        promptHeight: Math.round(r.height),
+        composerHeight: Math.round(cr.height),
+        // 焦点：真实键盘事件只会送到这个元素
+        activeElement: active ? (active.id || active.tagName) : null,
+        focusInPrompt: !!active && (active === el || el.contains(active)),
+        inlineOutline: el.style.outline || null,
+        classList: [...el.classList],
+      });
+    };
+
+    /**
+     * 模拟真实键盘输入：只有输入框仍是焦点时字符才会落进去。
+     * 焦点一旦被插件抢走/丢掉，这里如实报告"打不进去了"，不靠 execCommand 硬插。
+     */
+    const typeLikeUser = async (text) => {
+      const el = document.getElementById('prompt');
+      for (const ch of text) {
+        const active = document.activeElement;
+        if (!(active === el || el.contains(active))) {
+          return { blockedAt: ch, typedSoFar: el.textContent };
+        }
+        document.execCommand('insertText', false, ch);
+        await new Promise(r => setTimeout(r, 140));
+      }
+      return { ok: true, typedSoFar: el.textContent };
+    };
+
+    (async () => {
+      await new Promise(r => setTimeout(r, 400));
+      const el = document.getElementById('prompt');
+      el.focus();
+
+      out.push({ label: '0_start', ...{ text: '', activeElement: document.activeElement.id, focusInPrompt: document.activeElement === el } });
+
+      const t1 = await typeLikeUser('PDF to Markdown的话你');
+      await new Promise(r => setTimeout(r, 900));
+      snap('1_after_你有');
+      out.push({ step: '1', ...t1 });
+
+      const t2 = await typeLikeUser('你');
+      await new Promise(r => setTimeout(r, 900));
+      snap('2_after_你你');
+      out.push({ step: '2', ...t2 });
+
+      const t3 = await typeLikeUser('你有什么');
+      await new Promise(r => setTimeout(r, 900));
+      snap('3_after_rest');
+      out.push({ step: '3', ...t3 });
+
+      // 关键一步：检测到问题、面板出现之后，用户继续打字还能不能打进去
+      const t4 = await typeLikeUser('的');
+      await new Promise(r => setTimeout(r, 600));
+      snap('4_continue_typing_after_panel');
+      out.push({ step: '4', ...t4 });
+
+      // 失焦后：提示应该出现，但不许压在输入框 / 按钮上，也不许改宿主结构
+      el.blur();
+      await new Promise(r => setTimeout(r, 400));
+      snap('5_after_real_blur');
+
+
+      document.getElementById('result').textContent = 'RESULT ' + JSON.stringify(out);
+    })();
+  </script>
+</body>
+</html>

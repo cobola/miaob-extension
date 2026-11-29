@@ -11,7 +11,7 @@
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'OBJECT', 'TEMPLATE', 'SVG', 'MATH'])
 
 const SKIP_SELECTOR =
-  '.miaob-inline-wrapper, .miaob-wrapper, .miaob-tooltip, #miaob-panel-root, input, textarea, [contenteditable="true"]'
+  '.miaob-inline-wrapper, .miaob-wrapper, .miaob-tooltip, .miaob-error-panel, .miaob-error-chip, .miaob-service-error, #miaob-panel-root, input, textarea, [contenteditable="true"]'
 
 /** 自家 UI：id/class 前缀统一是 miaob-，字符串判断比 closest 便宜一个数量级 */
 function isPluginElement(el: Element): boolean {

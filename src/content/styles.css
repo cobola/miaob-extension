@@ -69,34 +69,68 @@
   background: #8C3D2B;
 }
 
-/* 包装容器 */
-.miaob-wrapper {
-  position: relative;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  max-width: 100%;
-  vertical-align: top;
-}
+/*
+ * 可编辑元素的错误提示。
+ * 提示面板是挂在 body 上的 fixed 浮层（见 marker.ts），不再把宿主包进 .miaob-wrapper：
+ * 包一层会移动节点导致焦点/选区丢失，也会破坏宿主的 flex/grid 布局。
+ * 描边走 marker.ts 里的 outline 内联样式（不改宿主的 class），这里不再定义
+ * .miaob-has-errors / .miaob-service-unavailable。
+ */
 
-.miaob-has-errors {
-  outline: 2px solid #ef4444;
-  outline-offset: 2px;
-}
-
-.miaob-service-unavailable {
-  outline: 2px solid #f59e0b;
-  outline-offset: 2px;
+.miaob-error-panel,
+.miaob-service-error,
+.miaob-error-chip {
+  /* 宿主页面的 reset / 继承字体可能把字号打到不可读，浮层自带一套 */
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  color-scheme: light;
+  box-sizing: border-box;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+  /* 不抢焦点、不挡点击：用户能边打字边看提示，也能直接点输入框/按钮 */
+  pointer-events: none;
 }
 
 .miaob-error-panel,
 .miaob-service-error {
-  font-size: 12px;
-  line-height: 1.5;
-  border-radius: 8px;
   padding: 8px 10px;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+}
+
+.miaob-error-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid #fecaca;
+  background: #fff1f2;
+  color: #7f1d1d;
+  white-space: nowrap;
+}
+
+.miaob-error-chip-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 完整面板里只有条目要接 hover，容器本身保持通透 */
+.miaob-error-panel .miaob-error-item,
+.miaob-error-panel .miaob-error-more {
+  pointer-events: auto;
 }
 
 .miaob-error-panel {

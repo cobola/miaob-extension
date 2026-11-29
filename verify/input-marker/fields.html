@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>miaob repro — textarea / input</title>
+<style>
+  html, body { margin: 0; padding: 20px; font-family: -apple-system, "PingFang SC", sans-serif; background: #1f2126; color: #e6e8ec; }
+  .row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 40px; }
+  textarea { width: 420px; height: 90px; font-size: 18px; background: #2b2f37; color: #e6e8ec; border: 1px solid #3a3f4a; border-radius: 10px; padding: 10px; }
+  input[type="text"] { width: 420px; font-size: 18px; background: #2b2f37; color: #e6e8ec; border: 1px solid #3a3f4a; border-radius: 10px; padding: 10px; }
+  button { padding: 10px 16px; }
+</style>
+</head>
+<body>
+  <div class="row"><textarea id="ta" placeholder="textarea…"></textarea><button id="btn-ta">发送</button></div>
+  <div class="row"><input type="text" id="inp" placeholder="input…" /><button id="btn-inp">发送</button></div>
+  <pre id="result" style="font-size:10px;color:#0f0"></pre>
+
+  <script>
+    window.__store = {};
+    let typoChecker = null;
+    window.chrome = {
+      runtime: {
+        id: 'repro', lastError: undefined,
+        onMessage: { addListener: () => {} },
+        sendMessage: (msg, cb) => {
+          const respond = (p) => { if (cb) setTimeout(() => cb(p), 0); };
+          if (!msg || typeof msg !== 'object') return respond({ success: false, error: 'bad' });
+          if (msg.type === 'GET_CONFIG') return respond({ success: true, data: {
+            apiUrl: 'http://repro.invalid', enabled: true, autoCheck: true, debounceMs: 300, minLength: 4, checkOnBlur: true } });
+          if (msg.type === 'CREATE_ANONYMOUS') return respond({ success: true, data: { userId: 'u', credits: 0, inviteCode: 'x', isActivated: false } });
+          if (msg.type === 'CHECK_BLOCKS') {
+            const blocks = ((msg.data || {}).blocks || []).map((b) => {
+              const errs = typoChecker ? typoChecker.check(b.text) : [];
+              return { id: b.id, hash: b.hash, matches: errs.map((e) => ({ kind: 'error', start: e.start, end: e.end,
+                matchedText: b.text.slice(e.start, e.end), error: e })) };
+            });
+            return respond({ success: true, data: { blocks, quota: { remaining: 9, isPaid: false, used: 1, limit: 9 } } });
+          }
+          respond({ success: true, data: {} });
+        },
+      },
+      storage: {
+        local: { get: (k, cb) => { const r = {}; (Array.isArray(k) ? k : [k]).forEach(x => { if (x in window.__store) r[x] = window.__store[x]; }); if (cb) setTimeout(() => cb(r), 0); },
+                  set: (o, cb) => { Object.assign(window.__store, o); if (cb) setTimeout(() => cb(), 0); } },
+        sync: { get: (k, cb) => { const r = {}; (Array.isArray(k) ? k : [k]).forEach(x => { if (x in window.__store) r[x] = window.__store[x]; }); if (cb) setTimeout(() => cb(r), 0); },
+                set: (o, cb) => { Object.assign(window.__store, o); if (cb) setTimeout(() => cb(), 0); } },
+      },
+      i18n: { getMessage: (key, subs) => {
+        const d = { marker_summary: '发现 $1 处问题', marker_more: '还有 $1 处问题未展开',
+          marker_noService: '妙笔未连接到检查服务: $1', marker_suggestion: '建议：$1', marker_fix: '修复',
+          ct_serverUnavailable: '检查服务不可用', ct_connectFailed: '连接失败' };
+        let s = d[key] || key; (subs || []).forEach((v, i) => { s = s.replace('$' + (i + 1), String(v)); }); return s;
+      }},
+    };
+  </script>
+  <script>
+    // 被测产物：默认 ./content.js，可用 ?bundle=xxx.js 覆盖（相对本文件）
+    window.__BUNDLE__ = new URLSearchParams(location.search).get('bundle') || './content.js';
+    document.head.insertAdjacentHTML('beforeend',
+      `<link rel="stylesheet" href="${window.__BUNDLE__.replace(/\.js$/, '.css')}">`);
+  </script>
+  <script src="./typo.js"></script>
+  <script>typoChecker = new TypoBundle.TypoChecker();</script>
+  <script>document.write(`<script src="${window.__BUNDLE__}"><\/script>`);</script>
+
+  <script>
+    const out = [];
+    const snap = (label, id) => {
+      const el = document.getElementById(id);
+      const r = el.getBoundingClientRect();
+      const panel = document.querySelector('.miaob-error-panel');
+      const chip = document.querySelector('.miaob-error-chip');
+      const pr = panel ? panel.getBoundingClientRect() : null;
+      const active = document.activeElement;
+      out.push({
+        label, id,
+        value: el.value,
+        parentChain: (() => { const p = el.parentElement; return p.id || p.tagName + '.' + (p.className || ''); })(),
+        panelPresent: !!panel,
+        chipPresent: !!chip,
+        chipText: chip ? chip.textContent.replace(/\s+/g,' ').trim() : null,
+        panelText: panel ? panel.textContent.replace(/\s+/g, ' ').trim() : null,
+        panelOverlapsField: pr ? !(pr.right <= r.left || pr.left >= r.right || pr.bottom <= r.top || pr.top >= r.bottom) : false,
+        fieldHeight: Math.round(r.height),
+        activeElement: active ? (active.id || active.tagName) : null,
+        focusInField: !!active && (active === el),
+        inlineOutline: el.style.outline || null,
+        classList: [...el.classList],
+        // 面板是否遮住了相邻的"发送"按钮
+        panelOverlapsButton: (() => {
+          if (!pr) return false;
+          const b = (el.closest('.row') || el.parentElement).querySelector('button').getBoundingClientRect();
+          return !(pr.right <= b.left || pr.left >= b.right || pr.bottom <= b.top || pr.top >= b.bottom);
+        })(),
+      });
+    };
+
+    const typeLikeUser = async (id, text) => {
+      const el = document.getElementById(id);
+      el.focus();
+      for (const ch of text) {
+        if (document.activeElement !== el) return { blockedAt: ch, typedSoFar: el.value };
+        if (el.isContentEditable) document.execCommand('insertText', false, ch);
+        else {
+          // 真实键入：把字符插到 caret 位置再触发 input 事件
+          const start = el.selectionStart ?? el.value.length;
+          el.value = el.value.slice(0, start) + ch + el.value.slice(el.selectionEnd ?? start);
+          el.selectionStart = el.selectionEnd = start + 1;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        await new Promise(r => setTimeout(r, 140));
+      }
+      return { ok: true, typedSoFar: el.value };
+    };
+
+    (async () => {
+      const flush = () => { document.getElementById('result').textContent = 'RESULT ' + JSON.stringify(out); };
+      try {
+      await new Promise(r => setTimeout(r, 300));
+
+      for (const [id, label] of [['ta', 'textarea'], ['inp', 'input']]) {
+        const r1 = await typeLikeUser(id, 'PDF to Markdown的话你你你');
+        await new Promise(r => setTimeout(r, 800));
+        snap(`${label}_typing`, id);
+        out.push({ step: label, ...r1 });
+
+        // 面板出现后继续输入
+        const r2 = await typeLikeUser(id, '有什么');
+        await new Promise(r => setTimeout(r, 500));
+        snap(`${label}_continue`, id);
+        out.push({ step: label + '_continue', ...r2 });
+
+        // 失焦 → 面板出现
+        document.getElementById(id).blur();
+        await new Promise(r => setTimeout(r, 400));
+        snap(`${label}_blur`, id);
+      }
+
+      flush();
+      } catch (e) { out.push({ error: String(e && e.stack || e) }); flush(); }
+    })();
+  </script>
+</body>
+</html>

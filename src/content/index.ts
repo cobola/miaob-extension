@@ -28,6 +28,8 @@ class MiaobContent {
   private annotator = new Annotator()
   private config!: UserConfig
   private debounceTimers: Map<HTMLElement, number> = new Map()
+  /** 正在用输入法组字的元素：组字期间不送检，落字后再查 */
+  private composing = new WeakSet<HTMLElement>()
   private pageCheckTimer: number | null = null
   private pageCheckInFlight = false
   private lastPageCheckAt = 0
@@ -332,12 +334,29 @@ class MiaobContent {
     this.attachedElements.add(element)
 
     element.addEventListener('input', () => {
+      // 输入法组字中：拿到的是拼音/半成品，送检只会得到一堆误报
+      if (this.composing.has(element)) return
       if (this.config.autoCheck) {
         this.scheduleCheck(element)
       }
     })
 
+    // 中文输入法：组字期间不检查，落字后再跑一次
+    element.addEventListener('compositionstart', () => {
+      this.composing.add(element)
+      const timer = this.debounceTimers.get(element)
+      if (timer) {
+        clearTimeout(timer)
+        this.debounceTimers.delete(element)
+      }
+    })
+    element.addEventListener('compositionend', () => {
+      this.composing.delete(element)
+      if (this.config.autoCheck) this.scheduleCheck(element)
+    })
+
     element.addEventListener('blur', () => {
+      this.composing.delete(element)
       if (this.config.checkOnBlur) {
         this.checkElement(element)
       }
@@ -345,6 +364,8 @@ class MiaobContent {
   }
 
   scheduleCheck(element: HTMLElement) {
+    if (this.composing.has(element)) return
+
     const existingTimer = this.debounceTimers.get(element)
     if (existingTimer) {
       clearTimeout(existingTimer)
@@ -352,6 +373,8 @@ class MiaobContent {
 
     const timer = window.setTimeout(() => {
       this.debounceTimers.delete(element)
+      // 定时器可能在组字过程中到点，这里再拦一次
+      if (this.composing.has(element)) return
       const text = this.extractor.extractText(element)
       if (text.trim().length >= this.config.minLength) {
         this.checkElement(element)
@@ -422,12 +445,12 @@ class MiaobContent {
       wrapper.parentNode?.replaceChild(textNode, wrapper)
     })
 
-    // 清除可编辑元素的标注
-    document.querySelectorAll('.miaob-error-panel, .miaob-service-error').forEach(el => el.remove())
-    document.querySelectorAll('.miaob-has-errors').forEach(el => el.classList.remove('miaob-has-errors'))
-    document.querySelectorAll('.miaob-service-unavailable').forEach(el => el.classList.remove('miaob-service-unavailable'))
+    // 清除可编辑元素的提示浮层与描边（浮层挂 body 上，描边是内联样式）
+    this.marker.clearAll()
+    document.querySelectorAll('.miaob-error-panel, .miaob-service-error, .miaob-error-chip').forEach(el => el.remove())
 
-    // 还原 wrapper 包裹的元素
+    // 兼容清理：旧版本会把输入框包进 .miaob-wrapper，若页面还有残留就原地还原。
+    // 注意这里只做还原、不做"重插节点"，否则会把焦点/选区再丢一次。
     document.querySelectorAll('.miaob-wrapper').forEach((wrapper) => {
       const child = wrapper.firstElementChild
       if (child) {
@@ -1129,7 +1152,7 @@ class MiaobContent {
       const parent = textNode.parentElement
       const tagName = parent?.tagName
       const isPluginNode = Boolean(parent?.closest(
-        '#miaob-panel-root, .miaob-tooltip, .miaob-card, .miaob-error-panel, .miaob-service-error'
+        '#miaob-panel-root, .miaob-tooltip, .miaob-card, .miaob-error-panel, .miaob-error-chip, .miaob-service-error'
       ))
       const isVisible = Boolean(parent && parent.getClientRects().length > 0)
 

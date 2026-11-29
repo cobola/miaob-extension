@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>IME test</title>
+<style>html,body{margin:0;padding:20px;background:#1f2126;color:#e6e8ec;font-family:-apple-system,"PingFang SC",sans-serif}
+#ta{width:600px;height:80px;font-size:18px;background:#2b2f37;color:#e6e8ec;border:1px solid #3a3f4a;border-radius:10px;padding:10px}
+#chk{font-size:12px;color:#0f0;white-space:pre-wrap}</style></head>
+<body>
+<textarea id="ta"></textarea>
+<div id="chk"></div>
+<script>
+window.__store={}; let typoChecker=null;
+window.chrome={runtime:{id:'r',lastError:undefined,onMessage:{addListener:()=>{}},sendMessage:(m,cb)=>{
+ const r=p=>{if(cb)setTimeout(()=>cb(p),0)};
+ if(m.type==='GET_CONFIG')return r({success:true,data:{apiUrl:'http://x.invalid',enabled:true,autoCheck:true,debounceMs:300,minLength:4,checkOnBlur:true}});
+ if(m.type==='CREATE_ANONYMOUS')return r({success:true,data:{userId:'u',credits:0,inviteCode:'x',isActivated:false}});
+ if(m.type==='CHECK_BLOCKS'){
+   window.__checkCalls = window.__checkCalls||[];
+   window.__checkCalls.push(((m.data||{}).blocks||[]).map(b=>b.text));
+   const blocks=((m.data||{}).blocks||[]).map(b=>{const e=typoChecker?typoChecker.check(b.text):[];
+     return {id:b.id,hash:b.hash,matches:e.map(x=>({kind:'error',start:x.start,end:x.end,matchedText:b.text.slice(x.start,x.end),error:x}))}});
+   return r({success:true,data:{blocks,quota:{remaining:9,isPaid:false,used:1,limit:9}}});
+ }
+ r({success:true,data:{}});
+}},
+storage:{local:{get:(k,cb)=>{const o={};(Array.isArray(k)?k:[k]).forEach(x=>{if(x in window.__store)o[x]=window.__store[x]});if(cb)setTimeout(()=>cb(o),0)},
+ set:(o,cb)=>{Object.assign(window.__store,o);if(cb)setTimeout(()=>cb(),0)}},
+ sync:{get:(k,cb)=>{const o={};(Array.isArray(k)?k:[k]).forEach(x=>{if(x in window.__store)o[x]=window.__store[x]});if(cb)setTimeout(()=>cb(o),0)},
+ set:(o,cb)=>{Object.assign(window.__store,o);if(cb)setTimeout(()=>cb(),0)}}},
+i18n:{getMessage:(k,s)=>{const d={marker_summary:'发现 $1 处问题',marker_more:'还有 $1 处问题未展开',marker_noService:'未连接: $1',marker_suggestion:'建议：$1',marker_fix:'修复',ct_serverUnavailable:'不可用',ct_connectFailed:'失败'};let v=d[k]||k;(s||[]).forEach((x,i)=>{v=v.replace('$'+(i+1),String(x))});return v}}};
+// 被测产物：默认 ./content.js，可用 ?bundle=xxx.js 覆盖（相对本文件）
+window.__BUNDLE__ = new URLSearchParams(location.search).get('bundle') || './content.js';
+document.head.insertAdjacentHTML('beforeend',
+  `<link rel="stylesheet" href="${window.__BUNDLE__.replace(/\.js$/, '.css')}">`);
+</script>
+<script src="./typo.js"></script>
+<script>typoChecker=new TypoBundle.TypoChecker();</script>
+<script>document.write(`<script src="${window.__BUNDLE__}"><\/script>`);</script>
+<script>
+(async()=>{
+  const out={};
+  const el=document.getElementById('ta');
+  await new Promise(r=>setTimeout(r,400));
+  el.focus();
+
+  // 模拟中文输入法：compositionstart → 中间态 input → compositionend
+  const setVal=(v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))};
+
+  el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+  setVal('PDF to Markdown的话ni');     // 拼音中间态
+  await new Promise(r=>setTimeout(r,700));  // 超过 debounceMs
+  out.duringComposition = { checks: (window.__checkCalls||[]).length, value: el.value };
+
+  setVal('PDF to Markdown的话你');
+  el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'你'}));
+  await new Promise(r=>setTimeout(r,900));
+  out.afterComposition = { checks: (window.__checkCalls||[]).length, sent: window.__checkCalls || [] };
+
+  // 组字期间到点的定时器也必须作废：再测一次长时间组字
+  const before=(window.__checkCalls||[]).length;
+  el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+  setVal('PDF to Markdown的话你你你');
+  await new Promise(r=>setTimeout(r,1500));
+  out.longComposition = { newChecks: (window.__checkCalls||[]).length - before };
+
+  document.getElementById('chk').textContent='RESULT '+JSON.stringify(out);
+})();
+</script>
+</body></html>
