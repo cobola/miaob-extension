@@ -218,8 +218,20 @@ export function ReportPanel({ idioms = [], quotes = [], xiehouyu = [], expressio
 
   const totalFindings = idioms.length + quotes.length + xiehouyu.length + expressions.length
 
-  const handleOpenMiaoben = () => {
-    window.open('https://miaob.net/miaoben', '_blank', 'noopener,noreferrer')
+  const handleOpenMiaoben = async () => {
+    const fallback = () => window.open('https://miaob.net/miaoben', '_blank', 'noopener,noreferrer')
+    try {
+      // 拿一次性登录票据，带 session 打开，避免网站侧反复要求扫码
+      const resp = await chrome.runtime.sendMessage({ type: 'GET_WEB_TICKET' })
+      const ticket = resp?.success ? resp.data?.ticket : null
+      if (ticket) {
+        window.open(`https://miaob.net/auth/ticket?t=${encodeURIComponent(ticket)}&next=/miaoben`, '_blank', 'noopener,noreferrer')
+      } else {
+        fallback()
+      }
+    } catch {
+      fallback()
+    }
   }
 
   useEffect(() => {

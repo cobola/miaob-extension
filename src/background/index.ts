@@ -223,6 +223,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true
   }
 
+  // 换网站一次性登录票据（打开妙笔本等页面时免扫码）
+  if (message.type === 'GET_WEB_TICKET') {
+    handleWebTicket()
+      .then(data => sendResponse({ success: true, data }))
+      .catch(error => sendResponse({ success: false, error: error.message }))
+    return true
+  }
+
   // 每日签到
   if (message.type === 'DAILY_CHECKIN') {
     handleDailyCheckin()
@@ -648,6 +656,12 @@ async function handleSquareMessage(message: any) {
 }
 
 // 每日签到
+/** 换网站一次性登录票据：fetchProxy 自动带 Bearer token */
+async function handleWebTicket() {
+  const apiUrl = await getApiUrlCached()
+  return fetchProxy(`${apiUrl}/api/auth/web-ticket`, { method: 'POST' })
+}
+
 async function handleDailyCheckin() {
   const apiUrl = await getApiUrlCached()
   return fetchProxy(`${apiUrl}/api/user/checkin`, {
