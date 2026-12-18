@@ -20,6 +20,30 @@
   "panel_miaoben": {
     "message": "📖 妙筆本"
   },
+  "panel_miaobenDue": {
+    "message": "📖 妙筆本 · $1"
+  },
+  "panel_miaobenSave": {
+    "message": "收藏"
+  },
+  "panel_miaobenSavedBtn": {
+    "message": "已收藏"
+  },
+  "panel_miaobenSaving": {
+    "message": "收藏中..."
+  },
+  "panel_miaobenSaved": {
+    "message": "已收藏 · 明天複習"
+  },
+  "panel_miaobenDuplicate": {
+    "message": "已在妙筆本"
+  },
+  "panel_miaobenNeedActivation": {
+    "message": "請先啟用賬號後再收藏"
+  },
+  "panel_miaobenSaveFail": {
+    "message": "收藏失敗，請重試"
+  },
   "panel_tabIdiom": {
     "message": "成語"
   },
@@ -31,9 +55,6 @@
   },
   "panel_tabExpression": {
     "message": "表達高光"
-  },
-  "panel_quotaNotice": {
-    "message": "今日表達分析剩餘 $1 次，開通妙筆本後可無限使用"
   },
   "panel_vocabAria": {
     "message": "本頁閱讀詞彙統計"
@@ -107,6 +128,9 @@
   "share_hint": {
     "message": "掃描二維碼分享"
   },
+  "share_reward": {
+    "message": "分享成功；好友透過連結訪問獎勵分享者 +10 積分"
+  },
   "share_copied": {
     "message": "已複製"
   },
@@ -126,7 +150,7 @@
     "message": "請稍後重試"
   },
   "activation_cta": {
-    "message": "📱 微信掃碼啟用 送 100 積分"
+    "message": "📱 微信掃碼啟用 立得 30 積分，滿 7 天再得 70"
   },
   "activation_title": {
     "message": "微信掃碼啟用"
@@ -144,7 +168,7 @@
     "message": "正在繫結賬號..."
   },
   "activation_success": {
-    "message": "🎉 啟用成功，獲得 100 積分！"
+    "message": "🎉 啟用成功，立得 30 積分，滿 7 天再得 70！"
   },
   "activation_loadingQr": {
     "message": "正在載入二維碼..."
@@ -162,7 +186,7 @@
     "message": "郵箱驗證"
   },
   "popupAct_emailHint": {
-    "message": "驗證碼將傳送到您的郵箱，啟用後 +100 積分"
+    "message": "驗證碼將傳送到您的郵箱，啟用立得 30 積分，滿 7 天再得 70"
   },
   "popupAct_activated": {
     "message": "已啟用"
@@ -183,7 +207,7 @@
     "message": "🎉 啟用成功 $1"
   },
   "popupAct_bonus": {
-    "message": "+100 積分"
+    "message": "立得 +30 積分（滿 7 天再得 +70）"
   },
   "popupAct_emailPlaceholder": {
     "message": "郵箱地址"
@@ -231,10 +255,13 @@
     "message": "搭配不當"
   },
   "fb_correct": {
-    "message": "檢測正確 +2 積分"
+    "message": "檢測正確"
   },
   "fb_incorrect": {
-    "message": "檢測錯誤 +5 積分"
+    "message": "檢測錯誤"
+  },
+  "fb_submitted": {
+    "message": "已提交，審核通過後發放積分"
   },
   "popup_loading": {
     "message": "載入中..."
@@ -359,6 +386,15 @@
   "ct_cardAddFail": {
     "message": "加入失敗，請重試"
   },
+  "ct_miaobenSavedToast": {
+    "message": "已收藏 · 明天複習"
+  },
+  "ct_miaobenDuplicateToast": {
+    "message": "已在妙筆本"
+  },
+  "ct_miaobenView": {
+    "message": "查看妙筆本"
+  },
   "ct_cardMeaning": {
     "message": "釋義"
   },
@@ -381,7 +417,7 @@
     "message": "載入二維碼中..."
   },
   "ct_guideHint": {
-    "message": "微信掃碼啟用，送 100 積分，可無限收藏"
+    "message": "微信掃碼啟用，立得 30 積分，滿 7 天再得 70"
   },
   "ct_guideLoadFail": {
     "message": "載入失敗，請重新整理重試"
@@ -396,7 +432,7 @@
     "message": "✓ 掃碼成功，啟用中..."
   },
   "ct_guideSuccess": {
-    "message": "🎉 啟用成功！+100 積分"
+    "message": "🎉 啟用成功！立得 30 積分，滿 7 天再得 70"
   },
   "ct_guideFail": {
     "message": "啟用失敗，請重試"
@@ -445,5 +481,431 @@
   },
   "popup_checkinDoneStreak": {
     "message": "今日已簽到 · 連續 $1 天"
+  },
+  "popup_miaobenTitle": {
+    "message": "妙筆本"
+  },
+  "popup_miaobenDue": {
+    "message": "今日待複習 $1 條"
+  },
+  "popup_miaobenDone": {
+    "message": "今日已複習完成"
+  },
+  "popup_miaobenEmpty": {
+    "message": "今日無到期"
+  },
+  "popup_miaobenReview": {
+    "message": "開始複習"
+  },
+  "popup_miaobenOpen": {
+    "message": "打開妙筆本"
+  },
+  "popup_promoTitle": {
+    "message": "活動碼"
+  },
+  "popup_promoPlaceholder": {
+    "message": "有活動碼？輸入兌換"
+  },
+  "popup_promoBtn": {
+    "message": "兌換"
+  },
+  "popup_promoBusy": {
+    "message": "兌換中..."
+  },
+  "popup_promoSuccess": {
+    "message": "兌換成功，+$1 積分"
+  },
+  "popup_promoFailed": {
+    "message": "兌換失敗：$1"
+  },
+  "credits_recharge": {
+    "message": "去儲值"
+  },
+  "credits_logs": {
+    "message": "積分流水"
+  },
+  "panel_creditsLocked": {
+    "message": "$1 積分待啟用解鎖"
+  },
+  "panel_activationRequired": {
+    "message": "請先啟用賬號後再使用 AI 功能"
+  },
+  "panel_errorGeneric": {
+    "message": "操作失敗，請稍後重試"
+  },
+  "panel_aiTools": {
+    "message": "AI 分析"
+  },
+  "panel_aiTabExpr": {
+    "message": "表達高光"
+  },
+  "panel_aiTabLlm": {
+    "message": "深度校驗"
+  },
+  "panel_aiPrice": {
+    "message": "$1 積分"
+  },
+  "panel_aiHint": {
+    "message": "一次完成表達高光 + 深度校驗：整頁高光 ≤5 萬字；深度校驗當前頁或選中文字 ≤2 萬字（超長只校驗前 2 萬字）"
+  },
+  "panel_aiStartBtn": {
+    "message": "開始 AI 分析"
+  },
+  "panel_aiQuoting": {
+    "message": "計算中..."
+  },
+  "panel_aiAnalyzing": {
+    "message": "AI 分析中..."
+  },
+  "panel_aiConfirm": {
+    "message": "消耗 $1 積分，開始分析"
+  },
+  "panel_aiQuoteInfo": {
+    "message": "將分析整頁 $1 字 · 消耗 $2 積分 · 餘額 $3"
+  },
+  "panel_aiSelectionNotice": {
+    "message": "深度校驗範圍：選中文字 $1 字"
+  },
+  "panel_aiDeepTruncated": {
+    "message": "頁面超過 2 萬字，深度校驗僅檢查前 2 萬字；表達高光已分析整頁"
+  },
+  "panel_aiResultTitle": {
+    "message": "AI 分析完成"
+  },
+  "panel_aiResultErrors": {
+    "message": "糾錯 $1"
+  },
+  "panel_aiResultExprs": {
+    "message": "表達高光 $1"
+  },
+  "panel_aiNoExpressions": {
+    "message": "本頁暫未發現表達高光"
+  },
+  "panel_errorSubmitBtn": {
+    "message": "提交錯誤 +1"
+  },
+  "panel_errorSubmittedBtn": {
+    "message": "已提交"
+  },
+  "panel_errorSubmittedReward": {
+    "message": "已提交錯誤，獎勵 +$1 積分"
+  },
+  "panel_errorSubmitFailed": {
+    "message": "提交失敗：$1"
+  },
+  "panel_errorDuplicate": {
+    "message": "這條錯誤已經提交過了，無需重複提交"
+  },
+  "panel_exprCta": {
+    "message": "✨ AI 表達高光分析 · $1 積分"
+  },
+  "panel_exprHint": {
+    "message": "整頁正文 ≤5 萬字一次分析；快取命中免費"
+  },
+  "panel_exprAnalyzeBtn": {
+    "message": "分析本頁表達高光"
+  },
+  "panel_exprQuoting": {
+    "message": "正在取得報價…"
+  },
+  "panel_exprAnalyzing": {
+    "message": "正在分析表達高光…"
+  },
+  "panel_exprQuoteInfo": {
+    "message": "本批 $1 塊 · 已快取 $2 塊將跳過 · 本次消耗 $3 積分 · 餘額 $4"
+  },
+  "panel_exprQuoteInfoSimple": {
+    "message": "將分析整頁 $1 字 · 消耗 $2 積分 · 餘額 $3"
+  },
+  "panel_exprTruncated": {
+    "message": "頁面超過 5 萬字，本次僅分析前 5 萬字"
+  },
+  "panel_exprConfirm": {
+    "message": "確認分析（扣 $1 積分）"
+  },
+  "panel_exprCancel": {
+    "message": "取消"
+  },
+  "panel_exprAppliedFree": {
+    "message": "快取命中 · 未消耗積分"
+  },
+  "panel_exprAppliedPaid": {
+    "message": "分析完成，已扣 $1 積分"
+  },
+  "panel_exprRemaining": {
+    "message": "還有 $1 個文字塊未分析"
+  },
+  "panel_exprContinue": {
+    "message": "繼續分析下一批（$1 積分）"
+  },
+  "panel_exprNoBlocks": {
+    "message": "本頁暫無可分析的正文"
+  },
+  "panel_exprEmpty": {
+    "message": "暫無表達高光，點選上方 AI 分析發現本頁表達高光"
+  },
+  "panel_exprVoteActivation": {
+    "message": "啟用後才能投票"
+  },
+  "panel_voteReward": {
+    "message": "投票成功，獎勵 +1 積分（每日最多 10 票獎勵）"
+  },
+  "panel_llmCta": {
+    "message": "AI 深度校驗 · $1 積分"
+  },
+  "panel_llmHint": {
+    "message": "當前頁或選中文字 · 最多 2 萬字"
+  },
+  "panel_llmStartBtn": {
+    "message": "深度校驗"
+  },
+  "panel_llmQuoting": {
+    "message": "正在取得報價…"
+  },
+  "panel_llmAnalyzing": {
+    "message": "AI 正在校驗，約需 10-60 秒…"
+  },
+  "panel_llmSourceLabel": {
+    "message": "$1"
+  },
+  "panel_llmSourceSelection": {
+    "message": "選中文字"
+  },
+  "panel_llmSourcePage": {
+    "message": "當前頁正文"
+  },
+  "panel_llmQuoteInfo": {
+    "message": "共 $1 字 · 本次消耗 $2 積分 · 餘額 $3"
+  },
+  "panel_llmQuoteInfoCached": {
+    "message": "共 $1 字 · 快取命中，本次 0 積分 · 餘額 $2"
+  },
+  "panel_llmConfirm": {
+    "message": "開始校驗（扣 $1 積分）"
+  },
+  "panel_llmConfirmFree": {
+    "message": "查看快取結果（0 積分）"
+  },
+  "panel_llmResultTitle": {
+    "message": "AI 深度校驗結果"
+  },
+  "panel_llmResultFree": {
+    "message": "快取結果 · 免費"
+  },
+  "panel_llmResultPaid": {
+    "message": "已完成 · 扣 $1 積分"
+  },
+  "panel_aiRefundHint": {
+    "message": "未發現錯誤或表達高光時自動退還積分"
+  },
+  "panel_aiNoResultFree": {
+    "message": "未發現結果 · 未扣積分"
+  },
+  "panel_aiNoResultNotice": {
+    "message": "已完成檢查，未發現錯誤或表達高光，本次不扣積分"
+  },
+  "panel_aiNoResultRefunded": {
+    "message": "已完成檢查，未發現錯誤或表達高光，本次不扣積分（已退回 $1 積分）"
+  },
+  "panel_llmNoErrors": {
+    "message": "未發現問題"
+  },
+  "panel_llmTooLong": {
+    "message": "文字超過 2 萬字（當前 $1 字），請縮短或只選中一段文字"
+  },
+  "panel_llmEmptyText": {
+    "message": "未找到可校驗的文字"
+  },
+  "panel_llmClose": {
+    "message": "關閉"
+  },
+  "panel_pricingUnavailable": {
+    "message": "無法取得最新價格，請稍後重試"
+  },
+  "panel_retryPricing": {
+    "message": "重試取得價格"
+  },
+  "panel_pricingLoading": {
+    "message": "正在取得價格…"
+  },
+  "paid_errorTitle": {
+    "message": "操作失敗"
+  },
+  "paid_insufficientTitle": {
+    "message": "積分不足"
+  },
+  "paid_insufficientActivated": {
+    "message": "當前餘額 $1 積分。每日簽到 +5、去儲值或查看積分流水。"
+  },
+  "paid_insufficientUnactivated": {
+    "message": "請先啟用賬號：啟用立得 30 積分，滿 7 天再得 70 積分。"
+  },
+  "paid_checkinHint": {
+    "message": "每日簽到 +5 積分，請在擴充彈窗中簽到。"
+  },
+  "paid_upgradeRequired": {
+    "message": "請升級妙筆擴充"
+  },
+  "paid_upgradeCta": {
+    "message": "去升級"
+  },
+  "paid_reconfirm": {
+    "message": "重新報價並確認"
+  },
+  "paid_refunded": {
+    "message": "積分已退回"
+  },
+  "paid_networkError": {
+    "message": "網路異常或逾時，請重試"
+  },
+  "paid_retrySameRequest": {
+    "message": "重試（不會重複扣費）"
+  },
+  "paid_priceChanged": {
+    "message": "價格已更新，請重新確認"
+  },
+  "paid_inFlight": {
+    "message": "上一個請求仍在處理中，請稍候再試"
+  },
+  "paid_requestRefunded": {
+    "message": "該請求已失敗並退款，請重新確認"
+  },
+  "paid_requestConflict": {
+    "message": "請求參數不一致，請重新發起"
+  },
+  "paid_rateLimited": {
+    "message": "操作過於頻繁，請稍後再試"
+  },
+  "minutes_title": {
+    "message": "妙筆紀要"
+  },
+  "minutes_subtitle": {
+    "message": "根據妙記文字記錄生成"
+  },
+  "minutes_close": {
+    "message": "關閉"
+  },
+  "minutes_copy": {
+    "message": "複製"
+  },
+  "minutes_copied": {
+    "message": "已複製"
+  },
+  "minutes_regenerate": {
+    "message": "重新生成"
+  },
+  "minutes_regenerateTitle": {
+    "message": "重新讀取轉寫並生成新紀要（需確認價格）"
+  },
+  "minutes_loadingTranscriptTitle": {
+    "message": "正在讀取妙記文字記錄"
+  },
+  "minutes_loadingTranscriptDetail": {
+    "message": "已讀取 $1 段 · $2 字"
+  },
+  "minutes_quoting": {
+    "message": "正在取得報價…"
+  },
+  "minutes_quoteTitle": {
+    "message": "確認生成"
+  },
+  "minutes_quoteInfo": {
+    "message": "轉寫 $1 字 · 本次消耗 $2 積分 · 當前餘額 $3"
+  },
+  "minutes_quoteCached": {
+    "message": "轉寫 $1 字 · 已有快取，直接查看（0 積分） · 當前餘額 $2"
+  },
+  "minutes_generateCta": {
+    "message": "生成紀要（扣 $1 積分）"
+  },
+  "minutes_regenerateCta": {
+    "message": "重新生成紀要（扣 $1 積分）"
+  },
+  "minutes_viewCachedCta": {
+    "message": "直接查看（0 積分）"
+  },
+  "minutes_cancel": {
+    "message": "取消"
+  },
+  "minutes_generatingTitle": {
+    "message": "正在生成智慧紀要"
+  },
+  "minutes_generatingDetail": {
+    "message": "長會議約需 15-40 秒，請稍候…"
+  },
+  "minutes_errorTitle": {
+    "message": "生成失敗"
+  },
+  "minutes_retry": {
+    "message": "重試"
+  },
+  "minutes_transcriptTooShort": {
+    "message": "轉寫內容過短，無法生成紀要"
+  },
+  "minutes_transcriptTooLong": {
+    "message": "轉寫內容過長（最多 12 萬字），暫不支援"
+  },
+  "minutes_activationTitle": {
+    "message": "啟用後使用妙記摘要"
+  },
+  "minutes_activationDesc": {
+    "message": "啟用立得 30 積分，滿 7 天再得 70 積分（註冊 + 啟用共 110 積分）"
+  },
+  "minutes_footerHint": {
+    "message": "由妙筆 AI 生成，僅供參考，請核對關鍵資訊"
+  },
+  "minutes_costCached": {
+    "message": "快取命中 · 未消耗積分"
+  },
+  "minutes_costPaid": {
+    "message": "本次消耗 $1 積分 · 餘額 $2"
+  },
+  "minutes_todo": {
+    "message": "待辦事項"
+  },
+  "minutes_noTodo": {
+    "message": "暫無明確待辦事項"
+  },
+  "minutes_emptyTitle": {
+    "message": "先讀取轉寫並報價（免費）"
+  },
+  "minutes_emptyDesc": {
+    "message": "讀取轉寫不扣積分，確認價格後才生成紀要"
+  },
+  "minutes_readQuote": {
+    "message": "讀取轉寫並報價"
+  },
+  "popup_creditsPending": {
+    "message": "$1 積分待啟用解鎖"
+  },
+  "popup_activateCta": {
+    "message": "啟用"
+  },
+  "popup_checkinFailed": {
+    "message": "簽到失敗，請稍後重試"
+  },
+  "popupAct_bonusHint": {
+    "message": "啟用立得 30 積分，滿 7 天再得 70 積分（共 100）"
+  },
+  "panel_fabMinutes": {
+    "message": "妙筆紀要"
+  },
+  "panel_fabMiaob": {
+    "message": "妙筆"
+  },
+  "panel_fabMinutesTitle": {
+    "message": "用妙筆生成會議紀要"
+  },
+  "panel_fabTitle": {
+    "message": "開啟妙筆閱讀報告"
+  },
+  "panel_exprName": {
+    "message": "AI 表達高光分析"
+  },
+  "panel_llmName": {
+    "message": "AI 深度校驗"
+  },
+  "panel_exprContinueNoPrice": {
+    "message": "繼續分析下一批"
   }
 }

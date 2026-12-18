@@ -1,24 +1,8 @@
 // 表达高光投票服务 — 通过 background 代理 API 请求 + chrome.storage.local 持久缓存
 
-const STORAGE_KEY = 'expression_voted_hashes'
+import { sendRuntimeMessage } from '../lib/api'
 
-function sendMessage<T>(message: Record<string, unknown>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-      reject(new Error('chrome.runtime not available'))
-      return
-    }
-    chrome.runtime.sendMessage(message, (response: { success: boolean; data?: T; error?: string }) => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message))
-      } else if (response?.success) {
-        resolve(response.data as T)
-      } else {
-        reject(new Error(response?.error || 'Unknown error'))
-      }
-    })
-  })
-}
+const STORAGE_KEY = 'expression_voted_hashes'
 
 export interface VoteParams {
   expressionHash: string
@@ -31,8 +15,11 @@ export interface VoteParams {
 export interface VoteResult {
   ok: boolean
   voted: boolean
+  newVote?: boolean
   totalVotes: number
   approved: boolean
+  reward?: number
+  balance?: number
 }
 
 export interface VoteStatusMap {
@@ -65,24 +52,22 @@ export class ExpressionVoteService {
   }
 
   async vote(params: VoteParams): Promise<VoteResult> {
-    console.log('[Miaob] vote 发送', params.expressionHash)
     try {
-      const result = await sendMessage<VoteResult>({ type: 'EXPRESSION_VOTE', data: params })
-      console.log('[Miaob] vote 返回', result)
+      const result = await sendRuntimeMessage<VoteResult>({ type: 'EXPRESSION_VOTE', data: params })
       if (result.voted) {
         this.votedCache.add(params.expressionHash)
         await this.saveCache()
       }
       return result
-    } catch (e) {
-      console.error('[Miaob] vote 异常', e)
-      throw e
+    } catch (error) {
+      console.error('[Miaob] vote 异常', error)
+      throw error
     }
   }
 
   async getStatus(hashes: string[]): Promise<VoteStatusMap> {
     if (hashes.length === 0) return {}
-    const result = await sendMessage<{ ok: boolean; status: VoteStatusMap }>({
+    const result = await sendRuntimeMessage<{ ok: boolean; status: VoteStatusMap }>({
       type: 'EXPRESSION_VOTE_STATUS',
       data: { hashes },
     })

@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import './index.css'
 import { PopupActivation } from '../components/PopupActivation'
 import { userService } from '../services/user.service'
+import { creditsService } from '../services/credits.service'
+import { openMiaobPage, sendRuntimeMessage } from '../lib/api'
 import { t } from '../lib/i18n'
 
 // 获取扩展内资源的绝对 URL（popup 页面相对路径解析不同）
@@ -24,10 +26,74 @@ function App() {
   const [checkedInToday, setCheckedInToday] = useState(true)
   const [checkinBusy, setCheckinBusy] = useState(false)
   const [streak, setStreak] = useState(0)
+  const [checkinError, setCheckinError] = useState('')
+  const [miaobenDue, setMiaobenDue] = useState(0)
+  const [miaobenDone, setMiaobenDone] = useState(false)
+  const [promoCode, setPromoCode] = useState('')
+  const [promoBusy, setPromoBusy] = useState(false)
+  const [promoMessage, setPromoMessage] = useState('')
+  const [promoError, setPromoError] = useState('')
 
   useEffect(() => {
     loadConfig()
     loadUser()
+    void refreshBalance()
+    const onFocus = () => { void refreshBalance() }
+    const onVisibility = () => { if (document.visibilityState === 'visible') void refreshBalance() }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [])
+
+  const refreshBalance = useCallback(async () => {
+    try {
+      const res = await creditsService.getBalance()
+      setCredits(res.balance)
+      setIsActivated(res.spendable)
+      chrome.storage.local.set({ credits: res.balance, isActivated: res.spendable })
+    } catch {
+      // 网络错误时保留缓存值
+    }
+  }, [])
+
+  const refreshMiaobenDue = useCallback(async () => {
+    try {
+      const res = await sendRuntimeMessage<{ dueToday?: number; doneToday?: boolean }>({ type: 'GET_MIAOBEN_DUE' })
+      setMiaobenDue(Math.max(0, Number(res?.dueToday) || 0))
+      setMiaobenDone(!!res?.doneToday)
+    } catch {
+      // 保留缓存值
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isActivated) {
+      setMiaobenDue(0)
+      setMiaobenDone(false)
+      return
+    }
+    void refreshMiaobenDue()
+    const onFocus = () => { void refreshMiaobenDue() }
+    const onVisibility = () => { if (document.visibilityState === 'visible') void refreshMiaobenDue() }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [isActivated, refreshMiaobenDue])
+
+  useEffect(() => {
+    const handleStorageChange = (changes: Record<string, chrome.storage.StorageChange>, areaName: string) => {
+      if (areaName !== 'local') return
+      if (typeof changes.credits?.newValue === 'number') setCredits(changes.credits.newValue)
+      if (typeof changes.isActivated?.newValue === 'boolean') setIsActivated(changes.isActivated.newValue)
+    }
+    try { chrome.storage.onChanged.addListener(handleStorageChange) } catch { /* ignore */ }
+    return () => { try { chrome.storage.onChanged.removeListener(handleStorageChange) } catch { /* ignore */ } }
   }, [])
 
   const loadUser = () => {
@@ -38,13 +104,13 @@ function App() {
       if (typeof result.consecutiveDays === 'number') setStreak(result.consecutiveDays)
       setCheckedInToday(result.miaobLastCheckin === todayStr())
 
-      // 从服务端拉取最新积分（异步更新缓存）
       if (result.userId) {
         userService.getUserProfile(result.userId as string)
           .then(profile => {
             setCredits(profile.credits)
+            setIsActivated(profile.isActivated)
             if (typeof profile.consecutiveDays === 'number') setStreak(profile.consecutiveDays)
-            chrome.storage.local.set({ credits: profile.credits, consecutiveDays: profile.consecutiveDays })
+            chrome.storage.local.set({ credits: profile.credits, isActivated: profile.isActivated, consecutiveDays: profile.consecutiveDays })
           })
           .catch(() => {}) // 网络错误时保持缓存值
       }
@@ -54,31 +120,52 @@ function App() {
   const handleCheckin = async () => {
     if (checkinBusy || checkedInToday || !userId) return
     setCheckinBusy(true)
+    setCheckinError('')
     try {
       const res = await userService.dailyCheckin(userId)
       if (res.alreadyCheckedIn) {
         setCheckedInToday(true)
       } else {
-        setCredits(res.credits)
+        const nextCredits = typeof res.balance === 'number' ? res.balance : res.credits
+        setCredits(nextCredits)
         setStreak(res.consecutiveDays)
         setCheckedInToday(true)
         chrome.storage.local.set({
-          credits: res.credits,
+          credits: nextCredits,
           consecutiveDays: res.consecutiveDays,
           miaobLastCheckin: todayStr(),
         })
       }
-    } catch {
-      // 静默失败，不打扰用户
+    } catch (e) {
+      setCheckinError(e instanceof Error ? e.message : t('popup_checkinFailed'))
     } finally {
       setCheckinBusy(false)
     }
   }
 
-  const handleActivated = (newCredits: number) => {
-    setCredits(newCredits)
+  const handleActivated = (newCredits?: number) => {
+    if (typeof newCredits === 'number') setCredits(newCredits)
     setIsActivated(true)
-    chrome.storage.local.set({ credits: newCredits, isActivated: true })
+    void refreshBalance()
+  }
+
+  const handleRedeemPromo = async () => {
+    const code = promoCode.trim().toUpperCase()
+    if (!code || promoBusy) return
+    setPromoBusy(true)
+    setPromoError('')
+    setPromoMessage('')
+    try {
+      const res = await creditsService.redeemPromo(code)
+      setCredits(res.balance)
+      setPromoCode('')
+      setPromoMessage(t('popup_promoSuccess', String(res.credits)))
+      chrome.storage.local.set({ credits: res.balance })
+    } catch (error) {
+      setPromoError(t('popup_promoFailed', error instanceof Error ? error.message : ''))
+    } finally {
+      setPromoBusy(false)
+    }
   }
 
   const loadConfig = async () => {
@@ -193,8 +280,59 @@ function App() {
               {checkinBusy ? t('popup_checkinBusy') : t('popup_checkinCta')}
             </button>
           )}
+          {checkinError && <span className="popup-checkin-error">{checkinError}</span>}
         </div>
       )}
+
+      {/* 活动码兑换（已激活显示） */}
+      {isActivated && (
+        <div className="popup-promo">
+          <div className="popup-promo-row">
+            <input
+              type="text"
+              className="popup-promo-input"
+              value={promoCode}
+              maxLength={32}
+              placeholder={t('popup_promoPlaceholder')}
+              aria-label={t('popup_promoTitle')}
+              onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+              onKeyDown={(e) => { if (e.key === 'Enter') void handleRedeemPromo() }}
+              disabled={promoBusy}
+            />
+            <button
+              type="button"
+              className="popup-promo-btn"
+              onClick={() => void handleRedeemPromo()}
+              disabled={promoBusy || !promoCode.trim()}
+            >
+              {promoBusy ? t('popup_promoBusy') : t('popup_promoBtn')}
+            </button>
+          </div>
+          {promoMessage && <span className="popup-promo-ok">{promoMessage}</span>}
+          {promoError && <span className="popup-promo-err">{promoError}</span>}
+        </div>
+      )}
+
+      {/* 妙笔本入口：今日待复习 / 开始复习 */}
+      {isActivated && (
+        <div className="popup-miaoben">
+          <div className="popup-miaoben-info">
+            <span className="popup-miaoben-title">{t('popup_miaobenTitle')}</span>
+            <span className="popup-miaoben-desc">
+              {miaobenDue > 0 ? t('popup_miaobenDue', String(miaobenDue)) : (miaobenDone ? t('popup_miaobenDone') : t('popup_miaobenEmpty'))}
+            </span>
+          </div>
+          <button type="button" className="popup-miaoben-btn" onClick={() => void openMiaobPage('/miaoben?tab=review')}>
+            {miaobenDue > 0 ? t('popup_miaobenReview') : t('popup_miaobenOpen')}
+          </button>
+        </div>
+      )}
+
+      {/* 积分入口：充值/流水（已激活走网站一次性票据，未激活直接打开公开页） */}
+      <div className="popup-credit-links">
+        <button type="button" onClick={() => void openMiaobPage('/pricing')}>{t('credits_recharge')}</button>
+        <button type="button" onClick={() => void openMiaobPage('/profile/credit-logs')}>{t('credits_logs')}</button>
+      </div>
 
       {/* Settings */}
       <div className="popup-settings">

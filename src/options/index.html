@@ -12,10 +12,13 @@
     .row:last-child { border-bottom: none; }
     .label { font-size: 14px; color: #475569; }
     .value { font-size: 14px; font-weight: 600; color: #1e293b; }
-    .btn { display: block; width: 100%; padding: 10px; margin-top: 16px; border: none; border-radius: 8px; background: #8C3D2B; color: #fff; font-size: 14px; cursor: pointer; }
-    .btn:hover { background: #8C3D2B; }
+    .value.locked { color: #92400e; }
+    .btn { display: block; width: 100%; padding: 10px; margin-top: 12px; border: none; border-radius: 8px; background: #8C3D2B; color: #fff; font-size: 14px; cursor: pointer; }
+    .btn:hover { background: #7a3324; }
     .btn-secondary { background: #e2e8f0; color: #334155; }
     .btn-secondary:hover { background: #cbd5e1; }
+    .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+    .btn-row .btn { margin-top: 0; }
     .status { padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; }
     .status.ok { background: #dcfce7; color: #166534; }
     .status.warn { background: #fef3c7; color: #92400e; }
@@ -37,25 +40,91 @@
       <span class="label">激活状态</span>
       <span class="value" id="activated">-</span>
     </div>
-    <button class="btn" id="activateBtn" style="display:none">微信扫码激活</button>
-    <button class="btn btn-secondary" id="backBtn">返回</button>
+    <button class="btn" id="activateBtn" style="display:none">去激活</button>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="pricingBtn">积分充值</button>
+      <button class="btn btn-secondary" id="logsBtn">积分流水</button>
+    </div>
+    <button class="btn btn-secondary" id="backBtn">关闭</button>
   </div>
   <script>
-    async function load() {
-      const stored = await chrome.storage.local.get(['userId', 'credits', 'isActivated'])
-      const cfg = await chrome.storage.sync.get(['config'])
-      document.getElementById('userId').textContent = stored.userId || '未创建'
-      document.getElementById('credits').textContent = stored.credits != null ? stored.credits + ' 分' : '-'
-      document.getElementById('activated').textContent = stored.isActivated ? '已激活' : '未激活'
-      if (!stored.isActivated) {
-        document.getElementById('activateBtn').style.display = 'block'
-      }
+    const state = { userId: '', credits: 0, isActivated: false }
+
+    function render() {
+      document.getElementById('userId').textContent = state.userId || '未创建'
+      const creditsEl = document.getElementById('credits')
+      creditsEl.textContent = state.isActivated
+        ? state.credits + ' 积分'
+        : state.credits + ' 积分待激活解锁'
+      creditsEl.classList.toggle('locked', !state.isActivated)
+      document.getElementById('activated').textContent = state.isActivated ? '已激活' : '未激活'
+      document.getElementById('activateBtn').style.display = state.isActivated ? 'none' : 'block'
     }
+
+    function loadStored() {
+      return new Promise((resolve) => {
+        chrome.storage.local.get(['userId', 'credits', 'isActivated'], (stored) => {
+          if (stored.userId) state.userId = stored.userId
+          if (typeof stored.credits === 'number') state.credits = stored.credits
+          if (typeof stored.isActivated === 'boolean') state.isActivated = stored.isActivated
+          render()
+          resolve()
+        })
+      })
+    }
+
+    async function refreshBalance() {
+      try {
+        const resp = await chrome.runtime.sendMessage({ type: 'GET_BALANCE' })
+        if (resp && resp.success && resp.data) {
+          state.credits = resp.data.balance
+          state.isActivated = !!resp.data.spendable
+          chrome.storage.local.set({ credits: state.credits, isActivated: state.isActivated })
+          render()
+        }
+      } catch (_) { /* 保留缓存展示 */ }
+    }
+
+    async function openWeb(nextPath) {
+      let url = 'https://miaob.net' + nextPath
+      try {
+        const resp = await chrome.runtime.sendMessage({ type: 'GET_WEB_TICKET' })
+        if (resp && resp.success && resp.data && resp.data.ticket) {
+          url = 'https://miaob.net/auth/ticket?t=' + encodeURIComponent(resp.data.ticket) + '&next=' + encodeURIComponent(nextPath)
+        }
+      } catch (_) { /* 公开链接兜底 */ }
+      window.open(url, '_blank', 'noopener,noreferrer')
+    }
+
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local') return
+      if (typeof changes.credits?.newValue === 'number') state.credits = changes.credits.newValue
+      if (typeof changes.isActivated?.newValue === 'boolean') state.isActivated = changes.isActivated.newValue
+      render()
+    })
+    window.addEventListener('focus', () => { void refreshBalance() })
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void refreshBalance()
+    })
+
     document.getElementById('backBtn').onclick = () => window.close()
-    document.getElementById('activateBtn').onclick = () => {
-      alert('激活功能请通过扩展弹窗使用（开发中）')
+    document.getElementById('pricingBtn').onclick = () => openWeb('/pricing')
+    document.getElementById('logsBtn').onclick = () => openWeb('/profile/credit-logs')
+    document.getElementById('activateBtn').onclick = async () => {
+      const status = document.getElementById('status')
+      status.style.display = 'block'
+      status.className = 'status warn'
+      try {
+        if (chrome.action && chrome.action.openPopup) {
+          await chrome.action.openPopup()
+          status.style.display = 'none'
+          return
+        }
+      } catch (_) { /* fallback */ }
+      status.textContent = '请点击浏览器工具栏的妙笔扩展图标，在弹窗中完成激活'
     }
-    load()
+
+    loadStored().then(() => refreshBalance())
   </script>
 </body>
 </html>

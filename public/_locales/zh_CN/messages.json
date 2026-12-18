@@ -20,6 +20,30 @@
   "panel_miaoben": {
     "message": "📖 妙笔本"
   },
+  "panel_miaobenDue": {
+    "message": "📖 妙笔本 · $1"
+  },
+  "panel_miaobenSave": {
+    "message": "收藏"
+  },
+  "panel_miaobenSavedBtn": {
+    "message": "已收藏"
+  },
+  "panel_miaobenSaving": {
+    "message": "收藏中..."
+  },
+  "panel_miaobenSaved": {
+    "message": "已收藏 · 明天复习"
+  },
+  "panel_miaobenDuplicate": {
+    "message": "已在妙笔本"
+  },
+  "panel_miaobenNeedActivation": {
+    "message": "请先激活账号后再收藏"
+  },
+  "panel_miaobenSaveFail": {
+    "message": "收藏失败，请重试"
+  },
   "panel_tabIdiom": {
     "message": "成语"
   },
@@ -31,9 +55,6 @@
   },
   "panel_tabExpression": {
     "message": "表达高光"
-  },
-  "panel_quotaNotice": {
-    "message": "今日表达分析剩余 $1 次，开通妙笔本后可无限使用"
   },
   "panel_vocabAria": {
     "message": "本页阅读词汇统计"
@@ -107,6 +128,9 @@
   "share_hint": {
     "message": "扫描二维码分享"
   },
+  "share_reward": {
+    "message": "分享成功；好友通过链接访问奖励分享者 +10 积分"
+  },
   "share_copied": {
     "message": "已复制"
   },
@@ -126,7 +150,7 @@
     "message": "请稍后重试"
   },
   "activation_cta": {
-    "message": "📱 微信扫码激活 送 100 积分"
+    "message": "📱 微信扫码激活 立得 30 积分，满 7 天再得 70"
   },
   "activation_title": {
     "message": "微信扫码激活"
@@ -144,7 +168,7 @@
     "message": "正在绑定账号..."
   },
   "activation_success": {
-    "message": "🎉 激活成功，获得 100 积分！"
+    "message": "🎉 激活成功，立得 30 积分，满 7 天再得 70！"
   },
   "activation_loadingQr": {
     "message": "正在加载二维码..."
@@ -162,7 +186,7 @@
     "message": "邮箱验证"
   },
   "popupAct_emailHint": {
-    "message": "验证码将发送到您的邮箱，激活后 +100 积分"
+    "message": "验证码将发送到您的邮箱，激活立得 30 积分，满 7 天再得 70"
   },
   "popupAct_activated": {
     "message": "已激活"
@@ -183,7 +207,7 @@
     "message": "🎉 激活成功 $1"
   },
   "popupAct_bonus": {
-    "message": "+100 积分"
+    "message": "立得 +30 积分（满 7 天再得 +70）"
   },
   "popupAct_emailPlaceholder": {
     "message": "邮箱地址"
@@ -231,10 +255,13 @@
     "message": "搭配不当"
   },
   "fb_correct": {
-    "message": "检测正确 +2 积分"
+    "message": "检测正确"
   },
   "fb_incorrect": {
-    "message": "检测错误 +5 积分"
+    "message": "检测错误"
+  },
+  "fb_submitted": {
+    "message": "已提交，审核通过后发放积分"
   },
   "popup_loading": {
     "message": "加载中..."
@@ -359,6 +386,15 @@
   "ct_cardAddFail": {
     "message": "加入失败，请重试"
   },
+  "ct_miaobenSavedToast": {
+    "message": "已收藏 · 明天复习"
+  },
+  "ct_miaobenDuplicateToast": {
+    "message": "已在妙笔本"
+  },
+  "ct_miaobenView": {
+    "message": "查看妙笔本"
+  },
   "ct_cardMeaning": {
     "message": "释义"
   },
@@ -381,7 +417,7 @@
     "message": "加载二维码中..."
   },
   "ct_guideHint": {
-    "message": "微信扫码激活，送 100 积分，可无限收藏"
+    "message": "微信扫码激活，立得 30 积分，满 7 天再得 70"
   },
   "ct_guideLoadFail": {
     "message": "加载失败，请刷新重试"
@@ -396,7 +432,7 @@
     "message": "✓ 扫码成功，激活中..."
   },
   "ct_guideSuccess": {
-    "message": "🎉 激活成功！+100 积分"
+    "message": "🎉 激活成功！立得 30 积分，满 7 天再得 70"
   },
   "ct_guideFail": {
     "message": "激活失败，请重试"
@@ -445,5 +481,431 @@
   },
   "popup_checkinDoneStreak": {
     "message": "今日已签到 · 连续 $1 天"
+  },
+  "popup_miaobenTitle": {
+    "message": "妙笔本"
+  },
+  "popup_miaobenDue": {
+    "message": "今日待复习 $1 条"
+  },
+  "popup_miaobenDone": {
+    "message": "今日已复习完成"
+  },
+  "popup_miaobenEmpty": {
+    "message": "今日无到期"
+  },
+  "popup_miaobenReview": {
+    "message": "开始复习"
+  },
+  "popup_miaobenOpen": {
+    "message": "打开妙笔本"
+  },
+  "popup_promoTitle": {
+    "message": "活动码"
+  },
+  "popup_promoPlaceholder": {
+    "message": "有活动码？输入兑换"
+  },
+  "popup_promoBtn": {
+    "message": "兑换"
+  },
+  "popup_promoBusy": {
+    "message": "兑换中..."
+  },
+  "popup_promoSuccess": {
+    "message": "兑换成功，+$1 积分"
+  },
+  "popup_promoFailed": {
+    "message": "兑换失败：$1"
+  },
+  "credits_recharge": {
+    "message": "去充值"
+  },
+  "credits_logs": {
+    "message": "积分流水"
+  },
+  "panel_creditsLocked": {
+    "message": "$1 积分待激活解锁"
+  },
+  "panel_activationRequired": {
+    "message": "请先激活账号后再使用 AI 功能"
+  },
+  "panel_errorGeneric": {
+    "message": "操作失败，请稍后重试"
+  },
+  "panel_aiTools": {
+    "message": "AI 分析"
+  },
+  "panel_aiTabExpr": {
+    "message": "表达高光"
+  },
+  "panel_aiTabLlm": {
+    "message": "深度校验"
+  },
+  "panel_aiPrice": {
+    "message": "$1 积分"
+  },
+  "panel_aiHint": {
+    "message": "一次完成表达高光 + 深度校验：整页高光 ≤5 万字；深度校验当前页或选中文字 ≤2 万字（超长只校验前 2 万字）"
+  },
+  "panel_aiStartBtn": {
+    "message": "开始 AI 分析"
+  },
+  "panel_aiQuoting": {
+    "message": "计算中..."
+  },
+  "panel_aiAnalyzing": {
+    "message": "AI 分析中..."
+  },
+  "panel_aiConfirm": {
+    "message": "消耗 $1 积分，开始分析"
+  },
+  "panel_aiQuoteInfo": {
+    "message": "将分析整页 $1 字 · 消耗 $2 积分 · 余额 $3"
+  },
+  "panel_aiSelectionNotice": {
+    "message": "深度校验范围：选中文字 $1 字"
+  },
+  "panel_aiDeepTruncated": {
+    "message": "页面超过 2 万字，深度校验仅检查前 2 万字；表达高光已分析整页"
+  },
+  "panel_aiResultTitle": {
+    "message": "AI 分析完成"
+  },
+  "panel_aiResultErrors": {
+    "message": "纠错 $1"
+  },
+  "panel_aiResultExprs": {
+    "message": "表达高光 $1"
+  },
+  "panel_aiNoExpressions": {
+    "message": "本页暂未发现表达高光"
+  },
+  "panel_errorSubmitBtn": {
+    "message": "提交错误 +1"
+  },
+  "panel_errorSubmittedBtn": {
+    "message": "已提交"
+  },
+  "panel_errorSubmittedReward": {
+    "message": "已提交错误，奖励 +$1 积分"
+  },
+  "panel_errorSubmitFailed": {
+    "message": "提交失败：$1"
+  },
+  "panel_errorDuplicate": {
+    "message": "这条错误已经提交过了，无需重复提交"
+  },
+  "panel_exprCta": {
+    "message": "✨ AI 表达高光分析 · $1 积分"
+  },
+  "panel_exprHint": {
+    "message": "整页正文 ≤5 万字一次分析；缓存命中免费"
+  },
+  "panel_exprAnalyzeBtn": {
+    "message": "分析本页表达高光"
+  },
+  "panel_exprQuoting": {
+    "message": "正在获取报价…"
+  },
+  "panel_exprAnalyzing": {
+    "message": "正在分析表达高光…"
+  },
+  "panel_exprQuoteInfo": {
+    "message": "本批 $1 块 · 已缓存 $2 块将跳过 · 本次消耗 $3 积分 · 余额 $4"
+  },
+  "panel_exprQuoteInfoSimple": {
+    "message": "将分析整页 $1 字 · 消耗 $2 积分 · 余额 $3"
+  },
+  "panel_exprTruncated": {
+    "message": "页面超过 5 万字，本次仅分析前 5 万字"
+  },
+  "panel_exprConfirm": {
+    "message": "确认分析（扣 $1 积分）"
+  },
+  "panel_exprCancel": {
+    "message": "取消"
+  },
+  "panel_exprAppliedFree": {
+    "message": "缓存命中 · 未消耗积分"
+  },
+  "panel_exprAppliedPaid": {
+    "message": "分析完成，已扣 $1 积分"
+  },
+  "panel_exprRemaining": {
+    "message": "还有 $1 个文本块未分析"
+  },
+  "panel_exprContinue": {
+    "message": "继续分析下一批（$1 积分）"
+  },
+  "panel_exprNoBlocks": {
+    "message": "本页暂无可分析的正文"
+  },
+  "panel_exprEmpty": {
+    "message": "暂无表达高光，点击上方 AI 分析发现本页表达高光"
+  },
+  "panel_exprVoteActivation": {
+    "message": "激活后才能投票"
+  },
+  "panel_voteReward": {
+    "message": "投票成功，奖励 +1 积分（每日最多 10 票奖励）"
+  },
+  "panel_llmCta": {
+    "message": "AI 深度校验 · $1 积分"
+  },
+  "panel_llmHint": {
+    "message": "当前页或选中文字 · 最多 2 万字"
+  },
+  "panel_llmStartBtn": {
+    "message": "深度校验"
+  },
+  "panel_llmQuoting": {
+    "message": "正在获取报价…"
+  },
+  "panel_llmAnalyzing": {
+    "message": "AI 正在校验，约需 10-60 秒…"
+  },
+  "panel_llmSourceLabel": {
+    "message": "$1"
+  },
+  "panel_llmSourceSelection": {
+    "message": "选中文字"
+  },
+  "panel_llmSourcePage": {
+    "message": "当前页正文"
+  },
+  "panel_llmQuoteInfo": {
+    "message": "共 $1 字 · 本次消耗 $2 积分 · 余额 $3"
+  },
+  "panel_llmQuoteInfoCached": {
+    "message": "共 $1 字 · 缓存命中，本次 0 积分 · 余额 $2"
+  },
+  "panel_llmConfirm": {
+    "message": "开始校验（扣 $1 积分）"
+  },
+  "panel_llmConfirmFree": {
+    "message": "查看缓存结果（0 积分）"
+  },
+  "panel_llmResultTitle": {
+    "message": "AI 深度校验结果"
+  },
+  "panel_llmResultFree": {
+    "message": "缓存结果 · 免费"
+  },
+  "panel_llmResultPaid": {
+    "message": "已完成 · 扣 $1 积分"
+  },
+  "panel_aiRefundHint": {
+    "message": "未发现错误或表达高光时自动退还积分"
+  },
+  "panel_aiNoResultFree": {
+    "message": "未发现结果 · 未扣积分"
+  },
+  "panel_aiNoResultNotice": {
+    "message": "已完成检查，未发现错误或表达高光，本次不扣积分"
+  },
+  "panel_aiNoResultRefunded": {
+    "message": "已完成检查，未发现错误或表达高光，本次不扣积分（已退回 $1 积分）"
+  },
+  "panel_llmNoErrors": {
+    "message": "未发现问题"
+  },
+  "panel_llmTooLong": {
+    "message": "文本超过 2 万字（当前 $1 字），请缩短或只选中一段文字"
+  },
+  "panel_llmEmptyText": {
+    "message": "未找到可校验的文字"
+  },
+  "panel_llmClose": {
+    "message": "关闭"
+  },
+  "panel_pricingUnavailable": {
+    "message": "无法获取最新价格，请稍后重试"
+  },
+  "panel_retryPricing": {
+    "message": "重试获取价格"
+  },
+  "panel_pricingLoading": {
+    "message": "正在获取价格…"
+  },
+  "paid_errorTitle": {
+    "message": "操作失败"
+  },
+  "paid_insufficientTitle": {
+    "message": "积分不足"
+  },
+  "paid_insufficientActivated": {
+    "message": "当前余额 $1 积分。每日签到 +5、去充值或查看积分流水。"
+  },
+  "paid_insufficientUnactivated": {
+    "message": "请先激活账号：激活立得 30 积分，满 7 天再得 70 积分。"
+  },
+  "paid_checkinHint": {
+    "message": "每日签到 +5 积分，请在扩展弹窗中签到。"
+  },
+  "paid_upgradeRequired": {
+    "message": "请升级妙笔扩展"
+  },
+  "paid_upgradeCta": {
+    "message": "去升级"
+  },
+  "paid_reconfirm": {
+    "message": "重新报价并确认"
+  },
+  "paid_refunded": {
+    "message": "积分已退回"
+  },
+  "paid_networkError": {
+    "message": "网络异常或超时，请重试"
+  },
+  "paid_retrySameRequest": {
+    "message": "重试（不会重复扣费）"
+  },
+  "paid_priceChanged": {
+    "message": "价格已更新，请重新确认"
+  },
+  "paid_inFlight": {
+    "message": "上一个请求仍在处理中，请稍候再试"
+  },
+  "paid_requestRefunded": {
+    "message": "该请求已失败并退款，请重新确认"
+  },
+  "paid_requestConflict": {
+    "message": "请求参数不一致，请重新发起"
+  },
+  "paid_rateLimited": {
+    "message": "操作过于频繁，请稍后再试"
+  },
+  "minutes_title": {
+    "message": "妙笔纪要"
+  },
+  "minutes_subtitle": {
+    "message": "根据妙记文字记录生成"
+  },
+  "minutes_close": {
+    "message": "关闭"
+  },
+  "minutes_copy": {
+    "message": "复制"
+  },
+  "minutes_copied": {
+    "message": "已复制"
+  },
+  "minutes_regenerate": {
+    "message": "重新生成"
+  },
+  "minutes_regenerateTitle": {
+    "message": "重新读取转写并生成新纪要（需确认价格）"
+  },
+  "minutes_loadingTranscriptTitle": {
+    "message": "正在读取妙记文字记录"
+  },
+  "minutes_loadingTranscriptDetail": {
+    "message": "已读取 $1 段 · $2 字"
+  },
+  "minutes_quoting": {
+    "message": "正在获取报价…"
+  },
+  "minutes_quoteTitle": {
+    "message": "确认生成"
+  },
+  "minutes_quoteInfo": {
+    "message": "转写 $1 字 · 本次消耗 $2 积分 · 当前余额 $3"
+  },
+  "minutes_quoteCached": {
+    "message": "转写 $1 字 · 已有缓存，直接查看（0 积分） · 当前余额 $2"
+  },
+  "minutes_generateCta": {
+    "message": "生成纪要（扣 $1 积分）"
+  },
+  "minutes_regenerateCta": {
+    "message": "重新生成纪要（扣 $1 积分）"
+  },
+  "minutes_viewCachedCta": {
+    "message": "直接查看（0 积分）"
+  },
+  "minutes_cancel": {
+    "message": "取消"
+  },
+  "minutes_generatingTitle": {
+    "message": "正在生成智能纪要"
+  },
+  "minutes_generatingDetail": {
+    "message": "长会议约需 15-40 秒，请稍候…"
+  },
+  "minutes_errorTitle": {
+    "message": "生成失败"
+  },
+  "minutes_retry": {
+    "message": "重试"
+  },
+  "minutes_transcriptTooShort": {
+    "message": "转写内容过短，无法生成纪要"
+  },
+  "minutes_transcriptTooLong": {
+    "message": "转写内容过长（最多 12 万字），暂不支持"
+  },
+  "minutes_activationTitle": {
+    "message": "激活后使用妙记摘要"
+  },
+  "minutes_activationDesc": {
+    "message": "激活立得 30 积分，满 7 天再得 70 积分（注册 + 激活共 110 积分）"
+  },
+  "minutes_footerHint": {
+    "message": "由妙笔 AI 生成，仅供参考，请核对关键信息"
+  },
+  "minutes_costCached": {
+    "message": "缓存命中 · 未消耗积分"
+  },
+  "minutes_costPaid": {
+    "message": "本次消耗 $1 积分 · 余额 $2"
+  },
+  "minutes_todo": {
+    "message": "待办事项"
+  },
+  "minutes_noTodo": {
+    "message": "暂无明确待办事项"
+  },
+  "minutes_emptyTitle": {
+    "message": "先读取转写并报价（免费）"
+  },
+  "minutes_emptyDesc": {
+    "message": "读取转写不扣积分，确认价格后才生成纪要"
+  },
+  "minutes_readQuote": {
+    "message": "读取转写并报价"
+  },
+  "popup_creditsPending": {
+    "message": "$1 积分待激活解锁"
+  },
+  "popup_activateCta": {
+    "message": "激活"
+  },
+  "popup_checkinFailed": {
+    "message": "签到失败，请稍后重试"
+  },
+  "popupAct_bonusHint": {
+    "message": "激活立得 30 积分，满 7 天再得 70 积分（共 100）"
+  },
+  "panel_fabMinutes": {
+    "message": "妙笔纪要"
+  },
+  "panel_fabMiaob": {
+    "message": "妙笔"
+  },
+  "panel_fabMinutesTitle": {
+    "message": "用妙笔生成会议纪要"
+  },
+  "panel_fabTitle": {
+    "message": "打开妙笔阅读报告"
+  },
+  "panel_exprName": {
+    "message": "AI 表达高光分析"
+  },
+  "panel_llmName": {
+    "message": "AI 深度校验"
+  },
+  "panel_exprContinueNoPrice": {
+    "message": "继续分析下一批"
   }
 }

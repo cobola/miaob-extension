@@ -19,6 +19,7 @@ export function ShareModal({ url, onClose }: { url: string; onClose: () => void 
       <div className="share-modal">
         <button className="share-close" onClick={onClose}>✕</button>
         <h3>{t('share_success')}</h3>
+        <div className="share-reward">{t('share_reward')}</div>
 
         {qrDataUrl && (
           <div className="share-qr">

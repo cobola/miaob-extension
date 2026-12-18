@@ -67,6 +67,129 @@ body {
   transform: scale(1.02);
 }
 
+.header-credits-locked-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.header-credits-locked {
+  font-size: 10px;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+.popup-checkin {
+  flex-wrap: wrap;
+}
+.popup-checkin-error {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #b91c1c;
+  text-align: center;
+}
+
+.popup-credit-links {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 20px 10px;
+}
+.popup-credit-links button {
+  border: none;
+  background: none;
+  color: #8C3D2B;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.popup-miaoben {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 20px 12px;
+  padding: 10px 12px;
+  border: 1px solid #f0dfd4;
+  border-radius: 10px;
+  background: #fbf7f2;
+}
+.popup-miaoben-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.popup-miaoben-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8C3D2B;
+}
+.popup-miaoben-desc {
+  font-size: 11px;
+  color: #6b7280;
+}
+.popup-miaoben-btn {
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 6px;
+  background: #8C3D2B;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.popup-miaoben-btn:hover { background: #7a3324; }
+
+.popup-promo {
+  margin: 0 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.popup-promo-row {
+  display: flex;
+  gap: 8px;
+}
+.popup-promo-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12px;
+  color: #111827;
+  background: #fff;
+  outline: none;
+}
+.popup-promo-input:focus { border-color: #8C3D2B; }
+.popup-promo-btn {
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 8px;
+  background: #8C3D2B;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.popup-promo-btn:disabled { opacity: .55; cursor: default; }
+.popup-promo-ok {
+  font-size: 11px;
+  color: #15803d;
+}
+.popup-promo-err {
+  font-size: 11px;
+  color: #b91c1c;
+  line-height: 1.4;
+}
+
 /* Actions */
 .popup-actions {
   display: flex;

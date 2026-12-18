@@ -82,5 +82,4 @@ export interface RemoteBlock {
 
 export interface RemoteCheckResponse {
   blocks?: RemoteBlock[]
-  quota?: { remaining: number; isPaid: boolean; used: number; limit: number }
 }

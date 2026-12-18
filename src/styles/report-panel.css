@@ -4,19 +4,23 @@
   position: fixed;
   right: 20px;
   bottom: 20px;
-  width: 56px;
-  height: 56px;
+  height: 40px;
+  padding: 0 15px 0 7px;
   background: #8C3D2B;
-  border-radius: 50%;
-  display: flex;
+  border-radius: 999px;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 7px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
   cursor: grab;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
-  transition: all 0.3s ease;
+  box-shadow: 0 4px 14px rgba(140, 61, 43, 0.38);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
   z-index: 999999;
 }
 
@@ -25,34 +29,45 @@
   transition: none;
   transform: none;
   cursor: grabbing;
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.5);
+  box-shadow: 0 6px 18px rgba(140, 61, 43, 0.46);
 }
 
 #miaob-panel-root .miaob-panel-toggle:hover {
-  transform: scale(1.1);
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(140, 61, 43, 0.46);
 }
 
-#miaob-panel-root .miaob-panel-toggle.open {
-  right: 420px;
+#miaob-panel-root .miaob-panel-toggle .miaob-fab-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  color: #8C3D2B;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex: 0 0 auto;
 }
 
-#miaob-panel-root .miaob-panel-toggle .icon {
-  font-size: 24px;
+#miaob-panel-root .miaob-panel-toggle .miaob-fab-label {
+  white-space: nowrap;
 }
 
 #miaob-panel-root .miaob-panel-toggle .badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
+  top: -5px;
+  right: -5px;
   background: #ef4444;
   color: white;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: bold;
-  padding: 2px 6px;
+  padding: 1px 6px;
   border-radius: 10px;
-  min-width: 20px;
+  min-width: 18px;
   text-align: center;
+  box-shadow: 0 0 0 2px #fff;
 }
 
 #miaob-panel-root .miaob-panel {
@@ -277,6 +292,10 @@
   background: #fee2e2;
   color: #991b1b;
 }
+#miaob-panel-root .report-tag.tag-sensitive {
+  background: #e0e7ff;
+  color: #3730a3;
+}
 #miaob-panel-root .report-tag.tag-expression {
   background: #cffafe;
   color: #0e7490;
@@ -409,6 +428,7 @@
 #miaob-panel-root .share-overlay { position:fixed; inset:0; z-index:1000001; background:rgba(15,23,42,.45); display:flex; align-items:center; justify-content:center; }
 #miaob-panel-root .share-modal { position:relative; width:340px; max-width:calc(100vw - 32px); background:#fff; border-radius:12px; padding:24px; box-shadow:0 12px 40px rgba(0,0,0,.25); }
 #miaob-panel-root .share-modal h3 { margin:0 0 16px; font-size:18px; }
+#miaob-panel-root .share-reward { margin:0 0 12px; padding:8px 10px; border-radius:8px; background:#FFF7ED; color:#C2410C; font-size:13px; font-weight:600; text-align:center; }
 #miaob-panel-root .share-close { position:absolute; right:12px; top:10px; border:0; background:none; font-size:18px; color:#64748b; cursor:pointer; }
 #miaob-panel-root .share-modal input { width:100%; box-sizing:border-box; padding:10px; border:1px solid #e5e7eb; border-radius:6px; font-size:12px; }
 #miaob-panel-root .share-actions { display:flex; gap:8px; margin-top:12px; }#miaob-panel-root .share-actions button { flex:1; padding:9px; border:1px solid #F0DCD5; border-radius:6px; background:#FDF2F0; color:#8C3D2B; cursor:pointer; }#miaob-panel-root .share-hint { margin-top:14px; color:#94a3b8; font-size:12px; text-align:center; }
@@ -763,16 +783,190 @@
 #miaob-panel-root .report-item:hover {
   background: #f1f5f9;
 }
-#miaob-panel-root .quota-notice {
-  margin: 0 0 10px;
-  padding: 8px 10px;
-  border: 1px solid #fde68a;
+#miaob-panel-root .feedback-submitted {
+  font-size: 10px;
+  color: #9ca3af;
+  max-width: 64px;
+  line-height: 1.3;
+}
+
+/* ========== AI 分析（表达高光 / 深度校验） ========== */
+#miaob-panel-root .ai-tools,
+#miaob-minutes-root .ai-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#miaob-panel-root .ai-tool-card,
+#miaob-minutes-root .ai-tool-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  padding: 10px;
+}
+#miaob-panel-root .ai-tool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: #6b7280;
+}
+#miaob-panel-root .ai-tool-title { font-weight: 600; color: #374151; }
+#miaob-panel-root .ai-mode-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 8px;
+  border-radius: 9px;
+  background: #f5f1ea;
+}
+#miaob-panel-root .ai-mode-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #6b7280;
+  padding: 7px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#miaob-panel-root .ai-mode-tab.active {
+  background: #fff;
+  color: #8C3D2B;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+#miaob-panel-root .ai-mode-price { font-size: 11px; font-weight: 500; color: #9ca3af; }
+#miaob-panel-root .ai-mode-tab.active .ai-mode-price { color: #8C3D2B; }
+#miaob-panel-root .ai-tool-desc { font-size: 12.5px; color: #64748b; line-height: 1.5; margin-bottom: 10px; }
+#miaob-panel-root .ai-tool-actions { display: flex; justify-content: flex-end; }
+#miaob-panel-root .ai-tool-actions .ai-action-btn { min-width: 132px; }
+#miaob-panel-root .ai-result-summary { display: flex; gap: 6px; margin: 8px 0; }
+#miaob-panel-root .ai-result-chip { border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; color: #64748b; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+#miaob-panel-root .ai-result-chip.active { border-color: #8C3D2B; color: #8C3D2B; background: #F9F6F0; font-weight: 600; }
+#miaob-panel-root .error-submit-btn { align-self: center; flex: 0 0 auto; white-space: nowrap; }
+#miaob-panel-root .miaoben-save-btn { align-self: center; flex: 0 0 auto; white-space: nowrap; font-size: 12px; }
+#miaob-panel-root .miaoben-save-btn:disabled { color: #9ca3af; cursor: default; }
+#miaob-panel-root .ai-action-btn {
+  flex: 0 0 auto;
+  border: 1px solid #8C3D2B;
   border-radius: 6px;
-  background: #fffbeb;
-  color: #92400e;
+  background: #fff;
+  color: #8C3D2B;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#miaob-panel-root .ai-action-btn:hover:not(:disabled) { background: #F9F6F0; }
+#miaob-panel-root .ai-action-btn.primary { background: #8C3D2B; color: #fff; }
+#miaob-panel-root .ai-action-btn.primary:hover:not(:disabled) { background: #7a3324; }
+#miaob-panel-root .ai-action-btn:disabled { opacity: .55; cursor: not-allowed; }
+#miaob-panel-root .ai-quote-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.5;
+}
+#miaob-panel-root .ai-quote-actions { display: flex; gap: 8px; margin-top: 8px; }
+#miaob-panel-root .ai-notice { margin-top: 6px; font-size: 12px; color: #92400e; }
+#miaob-panel-root .ai-success { margin-top: 6px; font-size: 12px; color: #047857; }
+#miaob-panel-root .ai-loading { margin-top: 8px; font-size: 12px; color: #6b7280; }
+#miaob-panel-root .ai-pricing-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 12px;
+}
+#miaob-panel-root .ai-link-btn {
+  border: none;
+  background: none;
+  color: #8C3D2B;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+#miaob-panel-root .llm-result {
+  margin-top: 8px;
+  border-top: 1px solid #eef0f3;
+  padding-top: 8px;
+}
+#miaob-panel-root .llm-result-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+#miaob-panel-root .llm-result-head strong { color: #374151; }
+#miaob-panel-root .llm-result-cost { color: #047857; flex: 1; }
+#miaob-panel-root .llm-no-errors { font-size: 12px; color: #047857; padding: 6px 0; }
+#miaob-panel-root .llm-error-list { gap: 6px; }
+#miaob-panel-root .llm-error-list .llm-report-item { padding: 8px 10px; }
+#miaob-panel-root .panel-footer-links {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+#miaob-panel-root .footer-link-btn {
+  border: none;
+  background: none;
+  color: #8C3D2B;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+/* 付费操作的统一错误/引导提示（报告面板与妙记面板共用） */
+.miaob-paid-notice {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
   font-size: 12px;
   line-height: 1.5;
 }
+.miaob-paid-notice.warning { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+.miaob-paid-notice.compact { padding: 8px 10px; }
+.miaob-paid-notice-title { font-weight: 700; margin-bottom: 2px; }
+.miaob-paid-notice-text { word-break: break-word; }
+.miaob-paid-notice-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.miaob-paid-notice-btn {
+  border: 1px solid #d97706;
+  border-radius: 6px;
+  background: #fff;
+  color: #92400e;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.miaob-paid-notice-btn.primary { background: #8C3D2B; border-color: #8C3D2B; color: #fff; }
+.miaob-paid-notice-btn:hover { opacity: .9; }
+.miaob-paid-notice-hint { margin-top: 6px; font-size: 11px; opacity: .85; }
 
 /* ============================================================
    手机端（窄屏）适配
@@ -783,19 +977,20 @@
   #miaob-panel-root .miaob-panel-toggle {
     right: 12px;
     bottom: 12px;
-    width: 44px;
-    height: 44px;
+    height: 36px;
+    padding: 0 12px 0 5px;
+    font-size: 12px;
+    gap: 5px;
   }
-  #miaob-panel-root .miaob-panel-toggle.open {
-    right: 12px;
-  }
-  #miaob-panel-root .miaob-panel-toggle .icon {
-    font-size: 20px;
+  #miaob-panel-root .miaob-panel-toggle .miaob-fab-logo {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
   }
   #miaob-panel-root .miaob-panel-toggle .badge {
-    min-width: 18px;
-    font-size: 11px;
-    padding: 1px 5px;
+    min-width: 16px;
+    font-size: 10px;
+    padding: 1px 4px;
   }
 
   /* 半透明遮罩：点它关闭抽屉 */

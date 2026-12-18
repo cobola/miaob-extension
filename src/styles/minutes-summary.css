@@ -1,0 +1,461 @@
+#miaob-minutes-root {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: #1f2329;
+}
+
+#miaob-minutes-root .miaob-minutes-brand-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  color: #8C3D2B;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+#miaob-minutes-root .miaob-minutes-panel {
+  position: fixed;
+  top: 16px;
+  right: -470px;
+  bottom: 16px;
+  width: 430px;
+  max-width: calc(100vw - 24px);
+  z-index: 2147483600;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e5e8ed;
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(31, 35, 41, 0.18);
+  overflow: hidden;
+  visibility: hidden;
+  transition: right 0.28s ease, visibility 0.28s ease;
+}
+
+#miaob-minutes-root .miaob-minutes-panel.open {
+  right: 16px;
+  visibility: visible;
+}
+
+#miaob-minutes-root .miaob-minutes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eef0f3;
+  background: #fafbfc;
+  flex: 0 0 auto;
+}
+
+#miaob-minutes-root .miaob-minutes-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+#miaob-minutes-root .miaob-minutes-brand-logo {
+  background: #8C3D2B;
+  color: #fff;
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+
+#miaob-minutes-root .miaob-minutes-brand-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+#miaob-minutes-root .miaob-minutes-brand-sub {
+  font-size: 11px;
+  color: #8f959e;
+  margin-top: 2px;
+}
+
+#miaob-minutes-root .miaob-minutes-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+#miaob-minutes-root .miaob-minutes-btn {
+  border: 1px solid #dee0e3;
+  background: #fff;
+  color: #1f2329;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#miaob-minutes-root .miaob-minutes-btn:hover {
+  background: #f5f6f7;
+}
+
+#miaob-minutes-root .miaob-minutes-btn-ghost {
+  border-color: transparent;
+  color: #8f959e;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+#miaob-minutes-root .miaob-minutes-btn-ghost:hover {
+  background: #f0f1f2;
+  color: #1f2329;
+}
+
+#miaob-minutes-root .miaob-minutes-close {
+  border: none;
+  background: transparent;
+  color: #8f959e;
+  font-size: 22px;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#miaob-minutes-root .miaob-minutes-close:hover {
+  background: #f0f1f2;
+  color: #1f2329;
+}
+
+#miaob-minutes-root .miaob-minutes-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 20px 22px;
+}
+
+#miaob-minutes-root .miaob-minutes-loading {
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+
+#miaob-minutes-root .miaob-minutes-spinner {
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid #f0e4e2;
+  border-top-color: #8C3D2B;
+  border-radius: 50%;
+  animation: miaob-minutes-spin 0.8s linear infinite;
+}
+
+@keyframes miaob-minutes-spin {
+  to { transform: rotate(360deg); }
+}
+
+#miaob-minutes-root .miaob-minutes-loading-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#miaob-minutes-root .miaob-minutes-loading-detail {
+  font-size: 12px;
+  color: #8f959e;
+}
+
+#miaob-minutes-root .miaob-minutes-progress {
+  width: 72%;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: #f0f1f2;
+  overflow: hidden;
+}
+
+#miaob-minutes-root .miaob-minutes-progress-bar {
+  height: 100%;
+  background: #8C3D2B;
+  border-radius: 2px;
+  transition: width 0.2s ease;
+}
+
+#miaob-minutes-root .miaob-minutes-error {
+  margin: 36px auto;
+  max-width: 320px;
+  text-align: center;
+  padding: 18px;
+  border-radius: 10px;
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+}
+
+#miaob-minutes-root .miaob-minutes-error-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #b91c1c;
+  margin-bottom: 6px;
+}
+
+#miaob-minutes-root .miaob-minutes-error-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #7f1d1d;
+  word-break: break-word;
+}
+
+#miaob-minutes-root .miaob-minutes-retry {
+  margin-top: 14px;
+  border: none;
+  border-radius: 6px;
+  background: #8C3D2B;
+  color: #fff;
+  font-size: 13px;
+  padding: 7px 18px;
+  cursor: pointer;
+}
+
+#miaob-minutes-root .miaob-minutes-summary {
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+#miaob-minutes-root .miaob-minutes-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #1f2329;
+}
+
+#miaob-minutes-root .miaob-minutes-overview {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f7f8fa;
+  color: #1f2329;
+  line-height: 1.8;
+}
+
+#miaob-minutes-root .miaob-minutes-section {
+  margin-top: 18px;
+}
+
+#miaob-minutes-root .miaob-minutes-section-heading {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f2329;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#miaob-minutes-root .miaob-minutes-section-heading::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: #8C3D2B;
+}
+
+#miaob-minutes-root .miaob-minutes-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#miaob-minutes-root .miaob-minutes-points li {
+  position: relative;
+  padding-left: 14px;
+  margin: 6px 0;
+  color: #1f2329;
+}
+
+#miaob-minutes-root .miaob-minutes-points li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.72em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #8f959e;
+}
+
+#miaob-minutes-root .miaob-minutes-actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#miaob-minutes-root .miaob-minutes-actions li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  margin: 5px 0;
+  border-radius: 6px;
+  background: #f7f8fa;
+}
+
+#miaob-minutes-root .miaob-minutes-check {
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  border: 1.5px solid #c9cdd4;
+  border-radius: 3px;
+  background: #fff;
+  flex: 0 0 auto;
+}
+
+#miaob-minutes-root .miaob-minutes-task {
+  color: #1f2329;
+}
+
+#miaob-minutes-root .miaob-minutes-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+#miaob-minutes-root .miaob-minutes-chip {
+  font-size: 11px;
+  line-height: 1.6;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: #eceef1;
+  color: #646a73;
+}
+
+#miaob-minutes-root .miaob-minutes-empty {
+  font-size: 13px;
+  color: #8f959e;
+}
+
+#miaob-minutes-root .miaob-minutes-footer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 9px 16px;
+  border-top: 1px solid #eef0f3;
+  background: #fafbfc;
+  font-size: 11px;
+  color: #8f959e;
+}
+#miaob-minutes-root .miaob-minutes-footer-links { display: inline-flex; gap: 8px; }
+#miaob-minutes-root .miaob-minutes-footer-links button {
+  border: none;
+  background: none;
+  color: #8C3D2B;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+#miaob-minutes-root .miaob-minutes-balance {
+  font-size: 11px;
+  color: #8C3D2B;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#miaob-minutes-root .miaob-minutes-btn-primary {
+  border-color: #8C3D2B;
+  background: #8C3D2B;
+  color: #fff;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+}
+#miaob-minutes-root .miaob-minutes-btn-primary:hover:not(:disabled) { background: #7a3324; }
+#miaob-minutes-root .miaob-minutes-btn:disabled { opacity: .55; cursor: not-allowed; }
+#miaob-minutes-root .miaob-minutes-gate {
+  margin: 28px auto;
+  max-width: 340px;
+  text-align: center;
+}
+#miaob-minutes-root .miaob-minutes-gate-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+#miaob-minutes-root .miaob-minutes-gate-desc { font-size: 13px; color: #6b7280; line-height: 1.6; margin-bottom: 14px; }
+#miaob-minutes-root .miaob-minutes-empty-state {
+  margin: 36px auto;
+  max-width: 320px;
+  text-align: center;
+}
+#miaob-minutes-root .miaob-minutes-empty-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+#miaob-minutes-root .miaob-minutes-empty-desc { font-size: 13px; color: #6b7280; line-height: 1.6; margin-bottom: 14px; }
+#miaob-minutes-root .miaob-minutes-quote {
+  max-width: 360px;
+  margin: 28px auto;
+  padding: 16px;
+  border: 1px solid #e5e8ed;
+  border-radius: 10px;
+  background: #fafbfc;
+}
+#miaob-minutes-root .miaob-minutes-quote-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+#miaob-minutes-root .miaob-minutes-quote-info { font-size: 13px; line-height: 1.6; color: #1f2329; }
+#miaob-minutes-root .miaob-minutes-quote-notice { margin-top: 8px; font-size: 12px; color: #92400e; }
+#miaob-minutes-root .miaob-minutes-quote-actions { display: flex; gap: 8px; margin-top: 12px; }
+#miaob-minutes-root .miaob-minutes-pricing-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 12px;
+}
+/* 妙记面板内复用 ActivationPrompt 样式 */
+#miaob-minutes-root .activation-prompt.collapsed { text-align: center; }
+#miaob-minutes-root .activation-btn {
+  width: 100%;
+  padding: 11px;
+  background: #8C3D2B;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+#miaob-minutes-root .activation-prompt.expanded { background: #fff; border-radius: 8px; padding: 14px; text-align: left; border: 1px solid #e5e7eb; }
+#miaob-minutes-root .activation-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+#miaob-minutes-root .activation-header h4 { margin: 0; font-size: 15px; }
+#miaob-minutes-root .activation-header .close-btn { background: none; border: none; font-size: 18px; color: #6b7280; cursor: pointer; }
+#miaob-minutes-root .activation-modes { display: flex; gap: 6px; margin-bottom: 12px; }
+#miaob-minutes-root .activation-modes button { flex: 1; padding: 7px 0; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #6b7280; font-size: 12px; cursor: pointer; }
+#miaob-minutes-root .activation-modes button.active { border-color: #8C3D2B; background: #8C3D2B; color: #fff; }
+#miaob-minutes-root .activation-form { display: flex; flex-direction: column; gap: 10px; }
+#miaob-minutes-root .activation-form .email-code-row { display: flex; gap: 8px; }
+#miaob-minutes-root .activation-form .email-code-row input { flex: 1; min-width: 0; }
+#miaob-minutes-root .activation-form input { padding: 9px 10px; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 13px; }
+#miaob-minutes-root .activation-form .submit-btn { padding: 9px 12px; background: #8C3D2B; color: #fff; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; }
+#miaob-minutes-root .activation-form .submit-btn:disabled { opacity: .55; cursor: not-allowed; }
+#miaob-minutes-root .activation-form .hint { margin: 0; font-size: 12px; color: #6b7280; }
+#miaob-minutes-root .activation-form .qrcode-img { width: 160px; height: 160px; margin: 0 auto; border-radius: 8px; }
+#miaob-minutes-root .activation-form .error-message { padding: 7px 10px; background: #fee2e2; color: #991b1b; border-radius: 6px; font-size: 12px; }
+#miaob-minutes-root .miaob-paid-notice { text-align: left; }
+
+@media (max-width: 640px) {
+  #miaob-minutes-root .miaob-minutes-panel {
+    top: 8px;
+    right: -100vw;
+    bottom: 8px;
+    width: calc(100vw - 16px);
+    max-width: none;
+  }
+  #miaob-minutes-root .miaob-minutes-panel.open {
+    right: 8px;
+  }
+}

@@ -19,7 +19,16 @@ import { Annotator } from './annotate/annotator'
 import { collectBlocks, resetBlockState } from './dom/block'
 import { RenderCache } from './dom/traverse'
 import { batchBlocks, runConcurrent, yieldToBrowser, BLOCK_CONCURRENCY } from './check/pipeline'
-import type { Mark, MarkKind, RegisteredMark } from './dom/types'
+import type { Mark, MarkKind, RegisteredMark, TextBlock } from './dom/types'
+
+interface MiaobenAddPayload {
+  itemType: 'idiom' | 'quote' | 'xiehouyu' | 'expression'
+  itemText: string
+  sourceUrl?: string
+  sourceTitle?: string
+  context?: string
+  meta?: Record<string, unknown>
+}
 
 class MiaobContent {
   private extractor!: TextExtractor
@@ -44,10 +53,19 @@ class MiaobContent {
     quotes: Array<{ text: string; from?: string }>
     xiehouyu: Array<{ text: string; answer?: string }>
     expressions: Array<{ type: string; text: string; score?: number }>
-    quota?: { remaining: number; isPaid: boolean; used: number; limit: number }
     vocabularyStats?: VocabularyStats
   } = { errors: [], idioms: [], quotes: [], xiehouyu: [], expressions: [] }
   private expressionFindings: Array<{ type: string; text: string; score?: number }> = []
+  /** 表达高光分析：按块维护标注，页面重扫时保留已回填结果 */
+  private expressionMarks = new Map<string, Mark[]>()
+  private blockMarks = new Map<string, Mark[]>()
+  private pageBlocksById = new Map<string, TextBlock>()
+  private expressionBlocksSnapshot = new Map<string, TextBlock>()
+  private expressionPlan: Array<{ id: string; text: string; blockId: string; offset: number }> = []
+  private expressionPlanCursor = 0
+  private expressionPlanTotalChars = 0
+  private expressionPlanTruncated = false
+  private expressionCurrentBatch: Array<{ id: string; text: string; blockId: string; offset: number }> = []
   /** 已登记的发现 key，防止动态页面重复送检时重复计数 */
   private findingKeys = new Set<string>()
   private panelRoot: ReturnType<typeof createRoot> | null = null
@@ -192,9 +210,7 @@ class MiaobContent {
       idioms: [...idiomSet.values()],
       quotes: [...quoteSet.values()],
       xiehouyu: [...xiehouyuSet.values()],
-      expressions: this.expressionFindings,
-      // 重建对象时必须带上，否则配额一刷新就丢
-      quota: this.reportData.quota,
+      expressions: [...this.expressionFindings],
       vocabularyStats: this.reportData.vocabularyStats,
     }
 
@@ -203,10 +219,13 @@ class MiaobContent {
         idioms: this.reportData.idioms,
         quotes: this.reportData.quotes,
         xiehouyu: this.reportData.xiehouyu,
-      expressions: this.reportData.expressions,
-        quota: this.reportData.quota,
+        expressions: this.reportData.expressions,
         vocabularyStats: this.reportData.vocabularyStats,
         onItemClick: this.scrollToAnnotation.bind(this),
+        onExpressionsStart: () => this.beginExpressionPlan(),
+        onExpressionsNextBatch: () => this.getNextExpressionBatch(),
+        onExpressionsApply: (results) => this.applyExpressionResults(results),
+        onGetDeepCheckText: () => this.getDeepCheckText(),
       })
     )
   }
@@ -215,10 +234,203 @@ class MiaobContent {
    * 滚动到页面中标注的位置（成语/名句/歇后语/错误/表达高光）。
    * 标注层没有真实元素可查，改为在注册表里找到 Range 后滚动并闪烁。
    */
-  private scrollToAnnotation(text: string, type: string) {
+  private scrollToAnnotation(text: string, type: string, _start?: number, _end?: number) {
     const kinds: MarkKind[] = ['error', 'idiom', 'quote', 'xiehouyu', 'expression']
     const kind = (kinds.includes(type as MarkKind) ? type : 'idiom') as MarkKind
-    this.annotator.scrollTo(kind, text)
+    const scrolled = this.annotator.scrollTo(kind, text)
+    if (!scrolled) this.scrollToTextInPage(text)
+  }
+
+  /** 深度校验等结果可能没有注册进标注层，回退到页面文本查找定位 */
+  private scrollToTextInPage(text: string): boolean {
+    const raw = (text || '').trim()
+    if (!raw) return false
+    const candidates = [raw]
+    if (raw.length > 20) candidates.push(raw.slice(0, 20))
+    for (const needle of candidates) {
+      if (!needle) continue
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      let node = walker.nextNode()
+      while (node) {
+        const parent = (node as Text).parentElement
+        if (parent && !parent.closest('#miaob-panel-root, #miaob-minutes-root, .miaob-tooltip, .miaob-idiom-card, .miaob-error-panel, .miaob-service-error')) {
+          const data = (node as Text).data
+          const idx = data.indexOf(needle)
+          if (idx >= 0) {
+            const range = document.createRange()
+            range.setStart(node as Text, idx)
+            range.setEnd(node as Text, idx + needle.length)
+            const doc = (node as Text).ownerDocument
+            const view = doc?.defaultView || window
+            const rect = range.getBoundingClientRect()
+            if (rect.width > 0 || rect.height > 0) {
+              view.scrollTo({ top: rect.top + view.scrollY - view.innerHeight / 2, left: rect.left + view.scrollX - view.innerWidth / 2, behavior: 'smooth' })
+            } else {
+              parent.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }
+            try {
+              const registry = (view as unknown as { CSS?: { highlights?: HighlightRegistry } }).CSS?.highlights
+              if (registry && typeof Highlight !== 'undefined') {
+                let flash = registry.get('miaob-flash') as Highlight | undefined
+                if (!flash) {
+                  flash = new Highlight()
+                  registry.set('miaob-flash', flash)
+                }
+                flash.add(range)
+                view.setTimeout(() => flash?.delete(range), 1800)
+              }
+            } catch { /* ignore */ }
+            return true
+          }
+        }
+        node = walker.nextNode()
+      }
+    }
+    return false
+  }
+
+  // ===== 表达高光：显式付费分析（ReportPanel 触发的 quote → 确认 → analyze） =====
+  private beginExpressionPlan() {
+    const MAX_TOTAL_CHARS = 50000
+    const blocks = collectBlocks(document.body, { render: new RenderCache() })
+    this.expressionBlocksSnapshot = new Map()
+    const plan: Array<{ id: string; text: string; blockId: string; offset: number }> = []
+    let totalChars = 0
+    let truncated = false
+    for (const block of blocks) {
+      this.expressionBlocksSnapshot.set(block.id, block)
+      this.pageBlocksById.set(block.id, block)
+      const remaining = MAX_TOTAL_CHARS - totalChars
+      if (remaining <= 0) {
+        truncated = true
+        break
+      }
+      const text = block.text
+      if (text.length > remaining) truncated = true
+      const usableText = text.length > remaining ? text.slice(0, remaining) : text
+      if (usableText.trim().length === 0) continue
+      totalChars += usableText.length
+      if (usableText.length <= 4000) {
+        plan.push({ id: block.id, text: usableText, blockId: block.id, offset: 0 })
+      } else {
+        let start = 0
+        let index = 0
+        while (start < usableText.length) {
+          let end = Math.min(usableText.length, start + 4000)
+          if (end < usableText.length) {
+            const code = usableText.charCodeAt(end - 1)
+            if (code >= 0xd800 && code <= 0xdbff) end -= 1
+          }
+          if (end <= start) end = Math.min(usableText.length, start + 4000)
+          const chunk = usableText.slice(start, end)
+          if (chunk.trim().length > 0) {
+            plan.push({ id: `${block.id}-${index}`.slice(0, 64), text: chunk, blockId: block.id, offset: start })
+          }
+          start = end
+          index++
+        }
+      }
+      if (truncated) break
+    }
+    this.expressionPlan = plan
+    this.expressionPlanCursor = 0
+    this.expressionPlanTotalChars = totalChars
+    this.expressionPlanTruncated = truncated
+    this.expressionCurrentBatch = []
+  }
+
+  private getNextExpressionBatch(): {
+    blocks: Array<{ id: string; text: string }>
+    remaining: number
+    total: number
+    index: number
+    totalChars: number
+    truncated: boolean
+  } | null {
+    if (this.expressionPlan.length === 0) {
+      this.expressionCurrentBatch = []
+      return null
+    }
+    // 整页一次报价/一次分析，不再分批
+    this.expressionCurrentBatch = this.expressionPlan
+    return {
+      blocks: this.expressionPlan.map(({ id, text }) => ({ id, text })),
+      remaining: 0,
+      total: this.expressionPlan.length,
+      index: 0,
+      totalChars: this.expressionPlanTotalChars,
+      truncated: this.expressionPlanTruncated,
+    }
+  }
+
+  private applyExpressionResults(results: Array<{
+    id: string
+    expressions: Array<{ type: string; text: string; start: number; end: number; score?: number }>
+  }>) {
+    const batch = this.expressionCurrentBatch
+    if (batch.length === 0) {
+      this.renderPanel()
+      return
+    }
+    const byId = new Map(batch.map((item) => [item.id, item]))
+    for (const result of results || []) {
+      const chunk = byId.get(result.id)
+      if (!chunk) continue
+      const block = this.pageBlocksById.get(chunk.blockId) || this.expressionBlocksSnapshot.get(chunk.blockId)
+      if (!block) continue
+      const newMarks: Mark[] = []
+      for (const finding of result.expressions || []) {
+        if (!finding || typeof finding.type !== 'string' || typeof finding.text !== 'string') continue
+        let start = typeof finding.start === 'number' ? finding.start : -1
+        let end = typeof finding.end === 'number' ? finding.end : -1
+        if (!(start >= 0 && end > start && end <= chunk.text.length && chunk.text.slice(start, end) === finding.text)) {
+          const idx = chunk.text.indexOf(finding.text)
+          if (idx < 0) continue
+          start = idx
+          end = idx + finding.text.length
+        }
+        const globalStart = chunk.offset + start
+        const globalEnd = chunk.offset + end
+        if (globalStart < 0 || globalEnd > block.text.length) continue
+        if (block.text.slice(globalStart, globalEnd) !== finding.text) continue
+        const score = typeof finding.score === 'number' ? finding.score : 1
+        newMarks.push({
+          start: globalStart,
+          end: globalEnd,
+          kind: 'expression',
+          matchedText: finding.text,
+          expression: { text: finding.text, type: finding.type, score },
+        })
+        if (!this.expressionFindings.some((e) => e.type === finding.type && e.text === finding.text)) {
+          this.expressionFindings.push({ type: finding.type, text: finding.text, score })
+        }
+      }
+      if (newMarks.length > 0) {
+        const existing = this.expressionMarks.get(block.id) || []
+        const keyOf = (m: Mark) => `${m.start}-${m.end}-${m.expression?.type || ''}-${m.expression?.text || ''}`
+        const existingKeys = new Set(existing.map(keyOf))
+        const additions = newMarks.filter((m) => !existingKeys.has(keyOf(m)))
+        const merged = existing.concat(additions)
+        this.expressionMarks.set(block.id, merged)
+        const stored = this.blockMarks.get(block.id)
+        const base = stored ? stored.filter((m) => m.kind !== 'expression') : this.checker.localMarks(block.text)
+        const combined = base.concat(merged)
+        this.blockMarks.set(block.id, combined)
+        this.annotator.apply(block, combined)
+      }
+    }
+    this.expressionPlanCursor += batch.length
+    this.expressionCurrentBatch = []
+    this.renderPanel()
+  }
+
+  /** 深度校验入口：选中文字优先，否则取当前页正文 */
+  private getDeepCheckText(): { text: string; source: 'selection' | 'page' } {
+    const selection = window.getSelection()?.toString().trim() || ''
+    if (selection) return { text: selection, source: 'selection' }
+    const blocks = collectBlocks(document.body, { render: new RenderCache() })
+    const pageText = blocks.map((b) => b.text.trim()).filter(Boolean).join('\n')
+    return { text: pageText || this.getPageTextForStats().trim(), source: 'page' }
   }
 
   async getConfig(): Promise<UserConfig> {
@@ -473,6 +685,15 @@ class MiaobContent {
     // 重置发现列表并刷新面板（旧实现漏了这一步，清完面板还在显示旧结果）
     this.allFindings = []
     this.expressionFindings = []
+    this.expressionMarks.clear()
+    this.blockMarks.clear()
+    this.pageBlocksById.clear()
+    this.expressionBlocksSnapshot.clear()
+    this.expressionPlan = []
+    this.expressionPlanCursor = 0
+    this.expressionPlanTotalChars = 0
+    this.expressionPlanTruncated = false
+    this.expressionCurrentBatch = []
     this.findingKeys.clear()
     this.reportData.errors = []
     this.reportData.vocabularyStats = undefined
@@ -528,17 +749,21 @@ class MiaobContent {
 
     let anyFailed = false
     await runConcurrent(batchBlocks(blocks), BLOCK_CONCURRENCY, async (batch) => {
-      const remote = await this.checker.checkRemote(batch)
+      // 远端只跑本地规则纠错；表达高光改为显式付费 quote+确认后单独分析
+      const remote = await this.checker.checkRemote(batch, ['errors'])
       if (remote.failed) {
         anyFailed = true
         this.lastFailureReason = remote.reason || '未知原因'
         return
       }
-      if (remote.quota) this.reportData.quota = remote.quota
 
       let sliceStart = performance.now()
       for (const block of batch) {
-        const marks = this.checker.localMarks(block.text).concat(remote.marks.get(block.id) || [])
+        const baseMarks = this.checker.localMarks(block.text).concat(remote.marks.get(block.id) || [])
+        const expressionMarks = this.expressionMarks.get(block.id) || []
+        const marks = baseMarks.concat(expressionMarks)
+        this.pageBlocksById.set(block.id, block)
+        this.blockMarks.set(block.id, marks)
         this.registerFindings(marks)
         // 恒调用：命中清零的块要能摘掉上一轮残留的高光
         this.annotator.apply(block, marks)
@@ -863,7 +1088,26 @@ class MiaobContent {
     link.href = parsed.href
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
-    tooltip.append(header, bodyEl, link)
+    const save = document.createElement('button')
+    save.type = 'button'
+    save.className = 'miaob-tooltip-save'
+    save.textContent = t('ct_cardAdd')
+    save.style.cssText = 'display:block;margin-top:8px;padding:6px 12px;border-radius:6px;border:none;background:#8C3D2B;color:#fff;font-size:13px;cursor:pointer;'
+    const payload: MiaobenAddPayload = {
+      itemType: rec.kind === 'quote' ? 'quote' : 'xiehouyu',
+      itemText: phrase.text,
+      sourceUrl: location.href,
+      sourceTitle: document.title,
+      context: this.findPassageForIdiom(phrase.text),
+      meta: rec.kind === 'quote'
+        ? (phrase.from ? { from: localizeScript(phrase.from) } : {})
+        : (phrase.answer ? { answer: localizeScript(phrase.answer) } : {}),
+    }
+    save.onclick = (event) => {
+      event.stopPropagation()
+      this.requestAddMiaoben(payload, tooltip, save)
+    }
+    tooltip.append(header, bodyEl, save, link)
     document.body.appendChild(tooltip)
 
     this.legacyTooltip = tooltip
@@ -953,7 +1197,27 @@ class MiaobContent {
     const addRelations = (label: string, values: unknown[], type: string) => { if (!Array.isArray(values) || !values.length) return; const group = document.createElement('div'); group.className = 'miaob-card-rel-group'; const l = document.createElement('div'); l.className = 'miaob-card-label'; l.textContent = label; const items = document.createElement('div'); items.className = 'miaob-card-rel-items'; values.slice(0, 8).forEach(value => { const b = document.createElement('button'); b.type = 'button'; b.className = 'miaob-card-rel-item'; b.textContent = localizeScript(String(value)); b.onclick = () => { const found = this.findAnnotation(String(value), type); if (found) this.scrollToAnnotation(String(value), type); else this.openRelatedIdiom(String(value), card) }; items.appendChild(b) }); group.append(l, items); relationBox.appendChild(group) }
     addRelations(t('ct_cardSynonym'), relations.synonyms, 'idiom'); addRelations(t('ct_cardAntonym'), relations.antonyms, 'idiom'); if (relationBox.childElementCount) body.appendChild(relationBox); card.appendChild(body)
     const footer = document.createElement('div'); footer.className = 'miaob-card-footer'; const link = document.createElement('a'); link.className = 'miaob-card-link'; link.textContent = t('ct_cardZdic'); link.href = typeof data.zdicUrl === 'string' && data.zdicUrl ? data.zdicUrl : `https://www.zdic.net/hans/${encodeURIComponent(data.idiom || '')}`; link.target = '_blank'; link.rel = 'noopener noreferrer'; footer.appendChild(link)
-    const add = document.createElement('button'); add.type = 'button'; add.className = 'miaob-card-add'; add.textContent = t('ct_cardAdd'); add.onclick = () => { add.disabled = true; chrome.runtime.sendMessage({ type: 'ADD_MIAOBEN', idiom: data.idiom, sourceUrl: location.href }, (response) => { if (response?.needsActivation) { this.showActivationGuide(card, data.idiom, add); add.disabled = false; add.textContent = t('ct_cardAdd') } else { add.disabled = false; add.textContent = response?.success ? t('ct_cardAdded') : t('ct_cardAddFail') } }) }; footer.appendChild(add); card.appendChild(footer)
+    const add = document.createElement('button')
+    add.type = 'button'
+    add.className = 'miaob-card-add'
+    add.textContent = t('ct_cardAdd')
+    const relationsMeta = data.relations || { synonyms: data.synonym || [], antonyms: data.antonym || [] }
+    const meta: Record<string, unknown> = {}
+    if (data.pinyin) meta.pinyin = String(data.pinyin)
+    if (data.explanation) meta.explanation = localizeScript(String(data.explanation))
+    if (data.derivation) meta.derivation = localizeScript(String(data.derivation))
+    if (Array.isArray(relationsMeta.synonyms) && relationsMeta.synonyms.length) meta.synonyms = relationsMeta.synonyms.map((v: unknown) => localizeScript(String(v))).slice(0, 10)
+    if (Array.isArray(relationsMeta.antonyms) && relationsMeta.antonyms.length) meta.antonyms = relationsMeta.antonyms.map((v: unknown) => localizeScript(String(v))).slice(0, 10)
+    const payload: MiaobenAddPayload = {
+      itemType: 'idiom',
+      itemText: String(data.idiom || ''),
+      sourceUrl: location.href,
+      sourceTitle: document.title,
+      context: this.findPassageForIdiom(String(data.idiom || '')),
+      meta,
+    }
+    add.onclick = () => this.requestAddMiaoben(payload, card, add)
+    footer.appendChild(add); card.appendChild(footer)
     card.onclick = (e) => { if (!(e.target as HTMLElement).closest('button,a')) { this.idiomPinned = true; card.classList.add('pinned') } }
   }
 
@@ -982,8 +1246,77 @@ class MiaobContent {
     })
   }
 
-  // 激活引导弹窗（在成语卡片内展示）
-  private showActivationGuide(card: HTMLElement, idiom: string, addBtn: HTMLButtonElement) {
+  /** 单条收藏到妙笔本（通用类型；无数量限制） */
+  private requestAddMiaoben(payload: MiaobenAddPayload, card: HTMLElement, addBtn: HTMLButtonElement) {
+    if (!payload.itemText) return
+    addBtn.disabled = true
+    const originalText = t('ct_cardAdd')
+    chrome.runtime.sendMessage({ type: 'ADD_MIAOBEN', ...payload }, (response) => {
+      const data = response?.data as Record<string, unknown> | undefined
+      const code = (typeof response?.code === 'string' ? response.code : '') || (typeof data?.code === 'string' ? data.code : '')
+      if (data?.needsActivation || code === 'ACTIVATION_REQUIRED' || response?.status === 403) {
+        addBtn.disabled = false
+        addBtn.textContent = originalText
+        this.showActivationGuide(card, payload, addBtn)
+        return
+      }
+      if (response?.success && data?.ok !== false) {
+        const duplicate = data?.duplicate === true || code === 'ALREADY_EXISTS'
+        addBtn.disabled = true
+        addBtn.textContent = t('ct_cardAdded')
+        this.showMiaobenToast(duplicate ? t('ct_miaobenDuplicateToast') : t('ct_miaobenSavedToast'))
+        return
+      }
+      addBtn.disabled = false
+      addBtn.textContent = t('ct_cardAddFail')
+      this.showMiaobenToast(t('ct_cardAddFail'))
+      window.setTimeout(() => {
+        if (addBtn.isConnected && !addBtn.disabled) addBtn.textContent = originalText
+      }, 2000)
+    })
+  }
+
+  private showMiaobenToast(message: string) {
+    let container = document.getElementById('miaob-miaoben-toast')
+    if (!container) {
+      container = document.createElement('div')
+      container.id = 'miaob-miaoben-toast'
+      container.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'
+      document.body.appendChild(container)
+    }
+    const toast = document.createElement('div')
+    toast.setAttribute('role', 'status')
+    toast.setAttribute('aria-live', 'polite')
+    toast.style.cssText = 'display:flex;align-items:center;gap:10px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.22);pointer-events:auto;max-width:min(90vw,420px);'
+    const text = document.createElement('span')
+    text.textContent = message
+    const view = document.createElement('button')
+    view.type = 'button'
+    view.textContent = t('ct_miaobenView')
+    view.style.cssText = 'border:none;background:none;color:#fbbf24;font-size:13px;cursor:pointer;padding:0;white-space:nowrap;'
+    view.onclick = () => this.openMiaobenPage('/miaoben?tab=review')
+    toast.append(text, view)
+    container.appendChild(toast)
+    window.setTimeout(() => { toast.remove(); if (container && !container.childElementCount) container.remove() }, 3500)
+  }
+
+  private openMiaobenPage(path: string) {
+    try {
+      chrome.runtime.sendMessage({ type: 'GET_WEB_TICKET' }, (response) => {
+        const ticket = response?.success ? response.data?.ticket : null
+        if (ticket) {
+          window.open(`https://miaob.net/auth/ticket?t=${encodeURIComponent(ticket)}&next=${encodeURIComponent(path)}`, '_blank', 'noopener,noreferrer')
+        } else {
+          window.open(`https://miaob.net${path}`, '_blank', 'noopener,noreferrer')
+        }
+      })
+    } catch {
+      window.open(`https://miaob.net${path}`, '_blank', 'noopener,noreferrer')
+    }
+  }
+
+  // 激活引导弹窗（在任意收藏卡片/浮层内展示）
+  private showActivationGuide(card: HTMLElement, payload: MiaobenAddPayload, addBtn: HTMLButtonElement) {
     // 移除已有的引导
     card.querySelector('.miaob-activation-guide')?.remove()
 
@@ -1008,11 +1341,11 @@ class MiaobContent {
 
     // 加载二维码
     const qrContainer = guide.querySelector('.miaob-guide-qr') as HTMLElement
-    this.loadActivationQr(qrContainer, idiom, addBtn)
+    this.loadActivationQr(qrContainer, payload, addBtn)
   }
 
   // 加载激活二维码并轮询状态
-  private loadActivationQr(container: HTMLElement, idiom: string, addBtn: HTMLButtonElement) {
+  private loadActivationQr(container: HTMLElement, payload: MiaobenAddPayload, addBtn: HTMLButtonElement) {
     // 创建激活会话
     chrome.runtime.sendMessage({ type: 'ACTIVATION_START' }, (startResp) => {
       if (!startResp?.success) {
@@ -1035,7 +1368,7 @@ class MiaobContent {
             if (statusResp?.success && statusResp.data.scanned) {
               clearInterval(poll)
               container.innerHTML = '<div class="miaob-guide-success">' + t('ct_guideScanned') + '</div>'
-              this.completeActivation(sessionId, idiom, addBtn, container)
+              this.completeActivation(sessionId, payload, addBtn, container)
             }
           })
         }, 1500)
@@ -1047,7 +1380,7 @@ class MiaobContent {
   }
 
   // 完成激活并自动加入妙笔本
-  private completeActivation(sessionId: string, idiom: string, addBtn: HTMLButtonElement, container: HTMLElement) {
+  private completeActivation(sessionId: string, payload: MiaobenAddPayload, addBtn: HTMLButtonElement, container: HTMLElement) {
     chrome.runtime.sendMessage({ type: 'ACTIVATION_COMPLETE', sessionId }, (resp) => {
       if (resp?.success) {
         container.innerHTML = '<div class="miaob-guide-success">' + t('ct_guideSuccess') + '</div>'
@@ -1055,15 +1388,20 @@ class MiaobContent {
         chrome.storage.local.set({ isActivated: true, credits: resp.data?.credits || 0 })
         // 自动重试加入妙笔本
         setTimeout(() => {
-          chrome.runtime.sendMessage({ type: 'ADD_MIAOBEN', idiom, sourceUrl: location.href }, (addResp) => {
-            if (addResp?.success) {
+          chrome.runtime.sendMessage({ type: 'ADD_MIAOBEN', ...payload }, (addResp) => {
+            const data = addResp?.data as Record<string, unknown> | undefined
+            if (addResp?.success && data?.ok !== false) {
+              const duplicate = data?.duplicate === true || data?.code === 'ALREADY_EXISTS'
+              addBtn.disabled = true
               addBtn.textContent = t('ct_cardAdded')
+              this.showMiaobenToast(duplicate ? t('ct_miaobenDuplicateToast') : t('ct_miaobenSavedToast'))
             } else {
+              addBtn.disabled = false
               addBtn.textContent = t('ct_cardAdd')
             }
           })
         }, 800)
-        setTimeout(() => { container.closest('_miaob-activation-guide')?.remove() }, 2000)
+        setTimeout(() => { container.closest('.miaob-activation-guide')?.remove() }, 2000)
       } else {
         container.innerHTML = '<div class="miaob-guide-error">' + t('ct_guideFail') + '</div>'
       }

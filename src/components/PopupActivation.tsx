@@ -72,7 +72,7 @@ export function PopupActivation({ credits, isActivated, onActivated }: PopupActi
   }
 
   const sendCode = async () => { try { await userService.sendEmailCode(email.trim()); setEmailSent(true); setSentEmail(email.trim().toLowerCase()); setMsg(t('popupAct_codeSent')) } catch (e) { setMsg(e instanceof Error ? e.message : t('popupAct_sendFailed')) } }
-  const verifyCode = async () => { try { const result = await userService.verifyEmail(email.trim(), code.trim()); if (result.ok) { await chrome.storage.local.set({ credits: result.credits, isActivated: true }); setStatus('success'); setMsg('+100'); onActivated(result.credits) } } catch (e) { setMsg(e instanceof Error ? e.message : t('popupAct_verifyFailed')) } }
+  const verifyCode = async () => { try { const result = await userService.verifyEmail(email.trim(), code.trim()); if (result.ok) { await chrome.storage.local.set({ credits: result.credits, isActivated: true, ...(result.extensionToken ? { extensionToken: result.extensionToken } : {}) }); setStatus('success'); setMsg(t('popupAct_bonus')); onActivated(result.credits) } } catch (e) { setMsg(e instanceof Error ? e.message : t('popupAct_verifyFailed')) } }
 
   // 已激活：header 内绿色徽章
   if (isActivated) {
@@ -84,12 +84,15 @@ export function PopupActivation({ credits, isActivated, onActivated }: PopupActi
     )
   }
 
-  // 未展开：header 内激活按钮
+  // 未展开：未激活显示待激活解锁积分 + 激活按钮
   if (!expanded) {
     return (
-      <button onClick={start} className="header-activation not-activated">
-        +100
-      </button>
+      <div className="header-credits-locked-wrap">
+        <span className="header-credits-locked">{t('popup_creditsPending', credits)}</span>
+        <button onClick={start} className="header-activation not-activated">
+          {t('popup_activateCta')}
+        </button>
+      </div>
     )
   }
 
@@ -102,7 +105,8 @@ export function PopupActivation({ credits, isActivated, onActivated }: PopupActi
           <button onClick={close} className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">✕</button>
         </div>
 
-        <div className="flex gap-2 mb-4"><button onClick={() => setMode('wechat')} className="text-xs px-2 py-1 rounded bg-gray-100">{t('popupAct_wechat')}</button><button onClick={() => setMode('email')} className="text-xs px-2 py-1 rounded bg-gray-100">{t('popupAct_email')}</button></div>
+        <div className="flex gap-2 mb-2"><button onClick={() => setMode('wechat')} className="text-xs px-2 py-1 rounded bg-gray-100">{t('popupAct_wechat')}</button><button onClick={() => setMode('email')} className="text-xs px-2 py-1 rounded bg-gray-100">{t('popupAct_email')}</button></div>
+        <p className="text-xs text-gray-500 mb-3">{t('popupAct_bonusHint')}</p>
         {mode === 'wechat' && !qrUrl && status === 'starting' && (
           <div className="flex items-center justify-center py-8">
             <div className="w-6 h-6 border-2 border-gray-200 border-t-blue-500 rounded-full animate-spin" />

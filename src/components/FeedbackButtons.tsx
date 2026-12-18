@@ -45,6 +45,7 @@ export function FeedbackButtons({ error, onFeedback }: FeedbackButtonsProps) {
       >
         👎
       </button>
+      {feedback !== null && <span className="feedback-submitted" title={t('fb_submitted')}>{t('fb_submitted')}</span>}
     </div>
   )
 }

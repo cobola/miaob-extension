@@ -3,7 +3,7 @@ import { findLocalCulture } from './local-culture-checker'
 import { hashText } from './dom/block'
 import type { Mark, RemoteCheckResponse, RemoteMatch, TextBlock } from './dom/types'
 
-export type CheckField = 'errors' | 'idioms' | 'phrases' | 'expressions'
+export type CheckField = 'errors' | 'idioms' | 'phrases'
 
 export interface CheckableBlock {
   id: string
@@ -11,16 +11,8 @@ export interface CheckableBlock {
   text: string
 }
 
-export interface Quota {
-  remaining: number
-  isPaid: boolean
-  used: number
-  limit: number
-}
-
 export interface CheckBatchResult {
   marks: Map<string, Mark[]>
-  quota?: Quota
   failed: boolean
   /** 失败原因，直接打到页面 console，省得只剩一句"服务不可用" */
   reason?: string
@@ -147,16 +139,17 @@ export class TextChecker {
   }
 
   /**
-   * 批量请求远端标注。单批失败不抛错，由 failed 标记。
-   * 命中缓存的块不上行。
+   * 批量请求远端标注（只做本地规则纠错，绝不自动请求表达高光）。
+   * 单批失败不抛错，由 failed 标记。命中缓存的块不上行。
    */
   async checkRemote(
     blocks: Array<CheckableBlock | TextBlock>,
-    only: CheckField[] = ['expressions'],
+    only: CheckField[] = ['errors'],
   ): Promise<CheckBatchResult> {
     const marks = new Map<string, Mark[]>()
     const pending: CheckableBlock[] = []
-    const prefix = only.join(',') + CACHE_SEP
+    const safeOnly: CheckField[] = only.length > 0 ? [...only] : ['errors']
+    const prefix = safeOnly.join(',') + CACHE_SEP
 
     for (const block of blocks) {
       const cached = this.remoteCache.get(prefix + block.text)
@@ -170,7 +163,7 @@ export class TextChecker {
     // 序列化后会变成一堆 `{}`，纯属白传。
     const payload = pending.map((b) => ({ id: b.id, hash: b.hash, text: b.text }))
     const { data: resp, error } = await sendMessage<RemoteCheckResponse>(
-      { type: 'CHECK_BLOCKS', data: { blocks: payload, only, lang: 'zh' } },
+      { type: 'CHECK_BLOCKS', data: { blocks: payload, only: safeOnly, lang: 'zh' } },
       'CHECK_BLOCKS',
     )
     if (!resp || !Array.isArray(resp.blocks)) {
@@ -193,7 +186,7 @@ export class TextChecker {
       marks.set(block.id, blockMarks)
     }
 
-    return { marks, quota: resp.quota, failed: false }
+    return { marks, failed: false }
   }
 
   /** 可编辑元素：只请求规则纠错结果（服务端本地规则引擎，不走 LLM） */

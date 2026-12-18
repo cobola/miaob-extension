@@ -8,6 +8,7 @@ console.log('妙笔 Background Service Worker 已启动')
 // 注册右键菜单
 const CHECK_SELECTION_ID = 'miaob-check-selection'
 const OPTIONS_ID = 'miaob-options'
+const MIAOBEN_BADGE_ALARM = 'miaob-miaoben-badge'
 chrome.runtime.onInstalled.addListener(() => {
   // 页面右键菜单：检查选中文字
   chrome.contextMenus.create({
@@ -21,7 +22,76 @@ chrome.runtime.onInstalled.addListener(() => {
     title: t('bg_contextMenuSettings'),
     contexts: ['action'],
   })
+  void setupMiaobenBadgeAlarm()
 })
+
+chrome.runtime.onStartup.addListener(() => {
+  void setupMiaobenBadgeAlarm()
+})
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === MIAOBEN_BADGE_ALARM) void refreshMiaobenBadge(false)
+})
+
+chrome.windows.onFocusChanged.addListener((windowId) => {
+  if (windowId !== chrome.windows.WINDOW_ID_NONE) void refreshMiaobenBadge(false)
+})
+
+/** 客户端版本头：所有服务端请求都必须携带，用于旧版本门禁 */
+function clientVersionHeader(): string {
+  try {
+    return chrome.runtime.getManifest().version
+  } catch {
+    return '0.17.0'
+  }
+}
+
+class BackgroundApiError extends Error {
+  status?: number
+  code?: string
+  data?: Record<string, unknown>
+  constructor(message: string, options: { status?: number; code?: string; data?: Record<string, unknown> } = {}) {
+    super(message)
+    this.name = 'BackgroundApiError'
+    this.status = options.status
+    this.code = options.code
+    this.data = options.data
+  }
+}
+
+function badRequest(message: string): BackgroundApiError {
+  return new BackgroundApiError(message, { status: 400, code: 'BAD_REQUEST' })
+}
+
+function serializeError(error: unknown): Record<string, unknown> {
+  const err = error as { message?: unknown; code?: unknown; status?: unknown; data?: unknown } | null
+  const out: Record<string, unknown> = {
+    error: typeof err?.message === 'string' && err.message ? err.message : String(error),
+  }
+  if (typeof err?.code === 'string') out.code = err.code
+  if (typeof err?.status === 'number') out.status = err.status
+  if (err?.data && typeof err.data === 'object') out.data = err.data
+  return out
+}
+
+/** 任何包含 balance 的响应都同步到 storage 并广播，避免各界面余额漂移 */
+async function syncBalanceFromResponse(data: unknown): Promise<void> {
+  if (!data || typeof data !== 'object') return
+  const record = data as Record<string, unknown>
+  const updates: Record<string, unknown> = {}
+  if (typeof record.balance === 'number' && Number.isFinite(record.balance)) updates.credits = record.balance
+  if (typeof record.spendable === 'boolean') updates.isActivated = record.spendable
+  else if (typeof record.isActivated === 'boolean') updates.isActivated = record.isActivated
+  if (Object.keys(updates).length === 0) return
+  try {
+    await chrome.storage.local.set(updates)
+  } catch { /* ignore */ }
+  if (typeof record.balance === 'number') {
+    try {
+      chrome.runtime.sendMessage({ type: 'CREDITS_UPDATED', credits: record.balance }, () => { void chrome.runtime.lastError })
+    } catch { /* ignore */ }
+  }
+}
 
 // 注入内容脚本到指定标签页（如已注入则发送消息触发检查）
 async function injectContentScript(tabId: number) {
@@ -104,12 +174,16 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 })
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.type === 'MIAOB_PING') {
+    sendResponse({ success: true })
+    return false
+  }
   console.log('收到消息:', message)
 
   if (message.type === 'CHECK_TEXT') {
     handleTextCheck(message.data)
       .then(result => sendResponse({ success: true, data: result }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
@@ -117,7 +191,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'CHECK_BLOCKS') {
     handleBlocksCheck(message.data)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
@@ -125,7 +199,72 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'CHECK_TEXT_LLM') {
     handleTextCheckLLM(message.data)
       .then(result => sendResponse({ success: true, data: result }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  // 妙记摘要报价（免费）
+  if (message.type === 'MINUTES_QUOTE') {
+    handleMinutesQuote(message.data)
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  // 飞书妙记摘要（走服务端 LLM，先 quote 再确认扣积分）
+  if (message.type === 'MINUTES_SUMMARY') {
+    handleMinutesSummary(message.data)
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  if (message.type === 'CHECK_TEXT_LLM_QUOTE') {
+    handleTextCheckLLMQuote(message.data)
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  if (message.type === 'GET_PRICING') {
+    handleGetPricing()
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  if (message.type === 'GET_BALANCE') {
+    handleGetBalance()
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  if (message.type === 'EXPRESSIONS_QUOTE') {
+    handleExpressionsQuote(message.data)
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  if (message.type === 'EXPRESSIONS_ANALYZE') {
+    handleExpressionsAnalyze(message.data)
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  if (message.type === 'AI_ANALYZE_QUOTE') {
+    handleAiAnalyzeQuote(message.data)
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  if (message.type === 'AI_ANALYZE') {
+    handleAiAnalyze(message.data)
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
@@ -143,7 +282,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'CHECK_PAGE') {
     checkCurrentPage()
       .then(() => sendResponse({ success: true }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
@@ -151,54 +290,61 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'WECHAT_QRCODE') {
     handleWechatQrcode(message.sessionId)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
   if (message.type === 'ACTIVATION_START') {
     handleActivationStart()
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
   if (message.type === 'ACTIVATION_STATUS') {
     handleActivationStatus(message.sessionId)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
   if (message.type === 'ACTIVATION_COMPLETE') {
     handleActivationComplete(message.sessionId)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
   if (message.type === 'WECHAT_STATUS') {
     handleWechatStatus(message.sessionId)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
   if (message.type === 'EMAIL_SEND_CODE') {
-    handleEmailSendCode(message.email).then(data => sendResponse({ success: true, data })).catch(error => sendResponse({ success: false, error: error.message })); return true
+    handleEmailSendCode(message.email).then(data => sendResponse({ success: true, data })).catch(error => sendResponse({ success: false, ...serializeError(error) })); return true
   }
   if (message.type === 'EMAIL_VERIFY') {
-    handleEmailVerify(message.email, message.code).then(data => sendResponse({ success: true, data })).catch(error => sendResponse({ success: false, error: error.message })); return true
+    handleEmailVerify(message.email, message.code).then(data => sendResponse({ success: true, data })).catch(error => sendResponse({ success: false, ...serializeError(error) })); return true
   }
 
   if (message.type === 'FETCH_IDIOM_DETAIL') {
     handleFetchIdiomDetail(message.idiom)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
   if (message.type === 'ADD_MIAOBEN') {
-    handleAddMiaoben(message.idiom, message.sourceUrl)
+    handleAddMiaoben(message)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  if (message.type === 'GET_MIAOBEN_DUE') {
+    handleGetMiaobenDue()
+      .then(data => sendResponse({ success: true, data }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
@@ -207,19 +353,19 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'SUBMIT_FEEDBACK') {
     handleSubmitFeedback(message.data)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
   if (message.type === 'GET_FEEDBACK_STATS') {
     handleGetFeedbackStats()
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
   if (message.type.startsWith('SQUARE_')) {
-    handleSquareMessage(message).then(data => sendResponse({ success: true, data })).catch(error => sendResponse({ success: false, error: error.message }))
+    handleSquareMessage(message).then(data => sendResponse({ success: true, data })).catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
@@ -227,7 +373,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'GET_WEB_TICKET') {
     handleWebTicket()
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
@@ -235,7 +381,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'DAILY_CHECKIN') {
     handleDailyCheckin()
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
+    return true
+  }
+
+  // 活动码兑换
+  if (message.type === 'REDEEM_PROMO') {
+    handleRedeemPromo(typeof message.code === 'string' ? message.code : '')
+      .then(data => sendResponse({ success: true, data }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
@@ -243,21 +397,21 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'RECORD_DISCOVERIES') {
     handleRecordDiscoveries(message.items, message.sourceUrl)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
   if (message.type === 'GET_DISCOVERY_STATS') {
     handleGetDiscoveryStats()
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
   if (message.type === 'CREATE_SHARE') {
     handleCreateShare(message.data)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
@@ -265,14 +419,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'CREATE_ANONYMOUS') {
     handleCreateAnonymous(message.fingerprint as string)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
   if (message.type === 'GET_PROFILE') {
     handleGetProfile(message.userId as string)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
@@ -280,14 +434,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'EXPRESSION_VOTE') {
     handleExpressionVote(message.data)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 
   if (message.type === 'EXPRESSION_VOTE_STATUS') {
     handleExpressionVoteStatus(message.data)
       .then(data => sendResponse({ success: true, data }))
-      .catch(error => sendResponse({ success: false, error: error.message }))
+      .catch(error => sendResponse({ success: false, ...serializeError(error) }))
     return true
   }
 })
@@ -391,41 +545,69 @@ const API_TIMEOUT_MS = 30000 // 激活接口 30 秒超时
  */
 const CHECK_BLOCKS_TIMEOUT_MS = 30000
 
-/** 通用 fetch 代理：自动注入超时、解析 JSON、统一错误 */
+/** 通用 fetch 代理：注入超时/版本头、解析 JSON、保留结构化错误；任何响应带 balance 都同步本地余额 */
 async function fetchProxy(url: string, options?: RequestInit, timeoutMs = API_TIMEOUT_MS): Promise<any> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
-  try {
+  const providedAuth = new Headers(options?.headers || {}).has('Authorization')
+  const isBootstrap = url.endsWith('/api/extension/bootstrap')
+
+  const doFetch = async (token?: string | null) => {
     const headers = new Headers(options?.headers || {})
-    if (!headers.has('Authorization') && !url.endsWith('/api/extension/bootstrap')) {
+    headers.set('X-Miaob-Client-Version', clientVersionHeader())
+    if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`)
+    return fetch(url, { ...options, headers, signal: controller.signal })
+  }
+
+  try {
+    let token: string | null = null
+    if (!providedAuth && !isBootstrap) {
       // 拿不到 token（bootstrap 失败、指纹算不出）不能把整个请求拖死——
       // 服务端本来就接受无 token 的匿名请求
       try {
-        const token = await ensureExtensionToken()
-        if (token) headers.set('Authorization', `Bearer ${token}`)
+        token = await ensureExtensionToken()
       } catch (error) {
         console.warn('[miaob] 获取扩展令牌失败，按匿名请求继续:', error)
       }
     }
-    const response = await fetch(url, { ...options, headers, signal: controller.signal })
+    let response = await doFetch(token)
+
+    // 旧令牌过期/被吊销/来自旧服务端：清掉本地 token 重新 bootstrap 并重试一次
+    if (response.status === 401 && !providedAuth && !isBootstrap) {
+      try {
+        const refreshed = await ensureExtensionToken(true)
+        if (refreshed) response = await doFetch(refreshed)
+      } catch (error) {
+        console.warn('[miaob] 刷新扩展令牌失败:', error)
+      }
+    }
+
     if (!response.ok) {
       const errBody = await response.text().catch(() => '')
-      let message = `HTTP ${response.status}`
+      let parsed: Record<string, unknown> | null = null
       if (errBody) {
-        try {
-          // 服务端 errJson 返回 { message }，直接展示友好文案而不是原始 JSON
-          const parsed = JSON.parse(errBody)
-          message = typeof parsed?.message === 'string' && parsed.message ? parsed.message : message + ': ' + errBody.slice(0, 200)
-        } catch {
-          message += ': ' + errBody.slice(0, 200)
-        }
+        try { parsed = JSON.parse(errBody) as Record<string, unknown> } catch { /* non-json */ }
       }
-      throw new Error(message)
+      const parsedMessage = parsed && typeof parsed.message === 'string' && parsed.message ? parsed.message : ''
+      const message = parsedMessage || (errBody ? `HTTP ${response.status}: ${errBody.slice(0, 200)}` : `HTTP ${response.status}`)
+      // 402/409/502 等错误响应里也可能带最新 balance，同样同步到本地
+      if (parsed) await syncBalanceFromResponse(parsed)
+      throw new BackgroundApiError(message, {
+        status: response.status,
+        code: parsed && typeof parsed.code === 'string' ? parsed.code : undefined,
+        data: parsed || undefined,
+      })
     }
-    return await response.json()
+    const data = await response.json()
+    await syncBalanceFromResponse(data)
+    return data
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new Error(`Request timeout (${timeoutMs / 1000}s)`)
+      throw new BackgroundApiError(`Request timeout (${timeoutMs / 1000}s)`, { code: 'TIMEOUT' })
+    }
+    if (error instanceof BackgroundApiError) throw error
+    if (error instanceof TypeError) {
+      throw new BackgroundApiError(error.message || 'Network error', { code: 'NETWORK_ERROR' })
     }
     throw error
   } finally {
@@ -448,8 +630,8 @@ async function postJsonWithRetry(url: string, body: unknown, timeoutMs: number, 
       }, timeoutMs)
     } catch (error) {
       lastError = error
-      const message = error instanceof Error ? error.message : ''
-      const retryable = /^HTTP 5\d\d/.test(message) || message.startsWith('HTTP 429')
+      const status = (error as { status?: number } | null)?.status
+      const retryable = status === 429 || (typeof status === 'number' && status >= 500 && status < 600)
       if (!retryable || attempt === attempts - 1) throw error
       await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)))
     }
@@ -475,9 +657,13 @@ async function handleBlocksCheck(data: {
 }
 
 let extensionTokenPromise: Promise<string> | null = null
-async function ensureExtensionToken(): Promise<string | null> {
-  const stored = await chrome.storage.local.get(['extensionToken'])
-  if (typeof stored.extensionToken === 'string' && stored.extensionToken) return stored.extensionToken
+async function ensureExtensionToken(forceRefresh = false): Promise<string | null> {
+  if (forceRefresh) {
+    await chrome.storage.local.remove(['extensionToken'])
+  } else {
+    const stored = await chrome.storage.local.get(['extensionToken'])
+    if (typeof stored.extensionToken === 'string' && stored.extensionToken) return stored.extensionToken
+  }
   if (!extensionTokenPromise) {
     extensionTokenPromise = (async () => {
       const apiUrl = await getApiUrlCached()
@@ -557,18 +743,79 @@ async function handleCreateShare(data: any) {
 
 const idiomDetailCache = new Map<string, { data: any; expiresAt: number }>()
 
-async function handleAddMiaoben(idiom: unknown, sourceUrl?: unknown) {
-  if (typeof idiom !== 'string' || !idiom) throw new Error('invalid idiom')
+function setMiaobenBadge(count: number): void {
+  try {
+    const text = count > 0 ? (count > 99 ? '99+' : String(count)) : ''
+    chrome.action.setBadgeText({ text })
+    if (count > 0) chrome.action.setBadgeBackgroundColor({ color: '#8C3D2B' })
+  } catch { /* ignore */ }
+}
+
+async function setupMiaobenBadgeAlarm(): Promise<void> {
+  try {
+    await chrome.alarms.create(MIAOBEN_BADGE_ALARM, { periodInMinutes: 30 })
+  } catch { /* ignore */ }
+  await refreshMiaobenBadge(false)
+}
+
+async function refreshMiaobenBadge(force: boolean): Promise<Record<string, unknown>> {
+  const zero = { dueTotal: 0, dueToday: 0, reviewedToday: 0, remainingToday: 0, dailyLimit: 10, doneToday: false, weekStudyDays: 0, weekGoal: 3, streak: 0 }
+  try {
+    const stored = await chrome.storage.local.get(['isActivated'])
+    if (!force && stored.isActivated === false) {
+      setMiaobenBadge(0)
+      return { ...zero, updatedAt: Date.now() }
+    }
+    const apiUrl = await getApiUrlCached()
+    const data = await fetchProxy(`${apiUrl}/api/miaoben/due-count`, undefined, 10000)
+    const dueToday = Number(data?.dueToday) || 0
+    setMiaobenBadge(dueToday)
+    const cache = { ...data, updatedAt: Date.now() }
+    await chrome.storage.local.set({ miaobenDueCache: cache })
+    return cache
+  } catch (error: any) {
+    setMiaobenBadge(0)
+    if (error?.status === 403 || error?.status === 401 || error?.code === 'ACTIVATION_REQUIRED' || error?.data?.code === 'ACTIVATION_REQUIRED') {
+      const cache = { ...zero, needsActivation: true, updatedAt: Date.now() }
+      await chrome.storage.local.set({ miaobenDueCache: cache })
+      return cache
+    }
+    if (!force) throw error
+    const stored = await chrome.storage.local.get(['miaobenDueCache'])
+    if (stored.miaobenDueCache && typeof stored.miaobenDueCache === 'object') return stored.miaobenDueCache as Record<string, unknown>
+    return { ...zero, updatedAt: Date.now() }
+  }
+}
+
+async function handleGetMiaobenDue(): Promise<Record<string, unknown>> {
+  try {
+    return await refreshMiaobenBadge(true)
+  } catch {
+    const stored = await chrome.storage.local.get(['miaobenDueCache'])
+    return (stored.miaobenDueCache as Record<string, unknown> | undefined) || { dueTotal: 0, dueToday: 0, reviewedToday: 0, remainingToday: 0, doneToday: false }
+  }
+}
+
+async function handleAddMiaoben(message: any) {
+  const itemText = typeof message?.itemText === 'string'
+    ? message.itemText
+    : (typeof message?.idiom === 'string' ? message.idiom : '')
+  if (!itemText) throw new Error('invalid itemText')
+  const itemType = typeof message?.itemType === 'string' ? message.itemType : 'idiom'
+  const body: Record<string, unknown> = { itemType, itemText }
+  if (typeof message.sourceUrl === 'string') body.sourceUrl = message.sourceUrl
+  if (typeof message.sourceTitle === 'string') body.sourceTitle = message.sourceTitle
+  if (typeof message.context === 'string') body.context = message.context
+  if (message.meta && typeof message.meta === 'object' && !Array.isArray(message.meta)) body.meta = message.meta
   const apiUrl = await getApiUrlCached()
   try {
     return await fetchProxy(`${apiUrl}/api/miaoben/items`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ itemType: 'idiom', itemText: idiom, sourceUrl: typeof sourceUrl === 'string' ? sourceUrl : undefined }),
+      body: JSON.stringify(body),
     })
   } catch (error: any) {
-    // 未激活用户返回特殊标记，让前端展示引导
-    if (error.message?.includes('403')) {
-      return { needsActivation: true }
+    if (error?.status === 403 || error?.code === 'ACTIVATION_REQUIRED' || error?.data?.code === 'ACTIVATION_REQUIRED') {
+      return { ok: false, needsActivation: true, code: 'ACTIVATION_REQUIRED' }
     }
     throw error
   }
@@ -671,6 +918,15 @@ async function handleDailyCheckin() {
   })
 }
 
+async function handleRedeemPromo(code: string) {
+  const apiUrl = await getApiUrlCached()
+  return fetchProxy(`${apiUrl}/api/promo/redeem`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  })
+}
+
 // 发现相关
 async function handleRecordDiscoveries(items: any[], sourceUrl?: string) {
   const apiUrl = await getApiUrlCached()
@@ -728,16 +984,194 @@ async function handleExpressionVoteStatus(data: any) {
   })
 }
 
-async function handleTextCheckLLM(data: { text: string; lang?: string }) {
-  const config = await getConfig()
-  const apiUrl = config.apiUrl || 'https://api.miaob.net'
-  const lang = data.lang || 'zh'
+const LLM_CHECK_TIMEOUT_MS = 120000
+
+async function handleTextCheckLLMQuote(data: { text: string; lang?: string }) {
+  if (!data || typeof data.text !== 'string' || data.text.trim().length === 0) {
+    throw badRequest('text is required')
+  }
+  if (data.text.length > 20000) throw badRequest('文本最多 2 万字')
+  const apiUrl = await getApiUrlCached()
+  return fetchProxy(`${apiUrl}/api/check/llm-direct/quote`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: data.text, lang: data.lang === 'en' ? 'en' : 'zh' }),
+  })
+}
+
+async function handleTextCheckLLM(data: { text: string; lang?: string; requestId?: unknown; priceVersion?: unknown; expectedPrice?: unknown }) {
+  if (!data || typeof data.text !== 'string' || data.text.trim().length === 0) {
+    throw badRequest('text is required')
+  }
+  if (data.text.length > 20000) throw badRequest('文本最多 2 万字')
+  if (typeof data.requestId !== 'string' || !data.requestId) throw badRequest('requestId is required')
+  const apiUrl = await getApiUrlCached()
+  const lang = data.lang === 'en' ? 'en' : 'zh'
 
   return fetchProxy(`${apiUrl}/api/check/llm-direct`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: data.text, lang }),
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: data.text,
+      lang,
+      requestId: data.requestId,
+      priceVersion: typeof data.priceVersion === 'string' ? data.priceVersion : '',
+      expectedPrice: typeof data.expectedPrice === 'number' ? data.expectedPrice : undefined,
+    }),
+  }, LLM_CHECK_TIMEOUT_MS)
+}
+
+const MINUTES_SUMMARY_TIMEOUT_MS = 160000
+
+function validateMinutesData(data: { title?: unknown; transcript?: unknown; sourceUrl?: unknown; refresh?: unknown }) {
+  if (!data || typeof data.transcript !== 'string' || data.transcript.trim().length < 20) {
+    throw badRequest('未找到有效的妙记转写内容')
+  }
+  if (data.transcript.length > 120000) {
+    throw badRequest('转写内容过长（最多 12 万字），暂不支持')
+  }
+  return {
+    title: typeof data.title === 'string' ? data.title : '',
+    transcript: data.transcript,
+    sourceUrl: typeof data.sourceUrl === 'string' ? data.sourceUrl : undefined,
+    refresh: data.refresh === true,
+  }
+}
+
+async function handleMinutesQuote(data: { title?: unknown; transcript?: unknown; sourceUrl?: unknown; refresh?: unknown }) {
+  const body = validateMinutesData(data)
+  const apiUrl = await getApiUrlCached()
+  return fetchProxy(`${apiUrl}/api/minutes/summary/quote`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
   })
+}
+
+async function handleMinutesSummary(data: { title?: unknown; transcript?: unknown; sourceUrl?: unknown; refresh?: unknown; requestId?: unknown; priceVersion?: unknown; expectedPrice?: unknown }) {
+  const body = validateMinutesData(data)
+  if (typeof data.requestId !== 'string' || !data.requestId) throw badRequest('requestId is required')
+  const apiUrl = await getApiUrlCached()
+  return fetchProxy(`${apiUrl}/api/minutes/summary`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ...body,
+      requestId: data.requestId,
+      priceVersion: typeof data.priceVersion === 'string' ? data.priceVersion : '',
+      expectedPrice: typeof data.expectedPrice === 'number' ? data.expectedPrice : undefined,
+    }),
+  }, MINUTES_SUMMARY_TIMEOUT_MS)
+}
+
+// ===== 积分价格表 / 余额 / 表达高光分析 =====
+const PRICING_CACHE_KEY = 'miaobPricingCache'
+const PRICING_CACHE_TTL_MS = 24 * 60 * 60 * 1000
+
+async function readPricingCache(): Promise<{ data: any; fetchedAt: number } | null> {
+  try {
+    const stored = await chrome.storage.local.get([PRICING_CACHE_KEY])
+    const entry = stored?.[PRICING_CACHE_KEY] as { data?: unknown; fetchedAt?: unknown } | undefined
+    if (entry && entry.data && typeof entry.data === 'object' && typeof entry.fetchedAt === 'number') {
+      return { data: entry.data, fetchedAt: entry.fetchedAt }
+    }
+  } catch { /* ignore */ }
+  return null
+}
+
+async function handleGetPricing() {
+  const cached = await readPricingCache()
+  if (cached && Date.now() - cached.fetchedAt < PRICING_CACHE_TTL_MS) return cached.data
+  try {
+    const apiUrl = await getApiUrlCached()
+    const data = await fetchProxy(`${apiUrl}/api/pricing/credits`, undefined, 15000)
+    await chrome.storage.local.set({ [PRICING_CACHE_KEY]: { fetchedAt: Date.now(), data } })
+    return data
+  } catch (error) {
+    if (cached && cached.data && Date.now() - cached.fetchedAt < PRICING_CACHE_TTL_MS) return cached.data
+    const err = new BackgroundApiError('无法获取最新价格，请稍后重试', { code: 'PRICING_UNAVAILABLE' })
+    ;(err as any).cause = error
+    throw err
+  }
+}
+
+async function handleGetBalance() {
+  const apiUrl = await getApiUrlCached()
+  return fetchProxy(`${apiUrl}/api/credits/balance`)
+}
+
+function validateExpressionBlocksPayload(data: unknown): { blocks: Array<{ id: string; text: string }> } {
+  const blocks = (data as { blocks?: unknown } | null)?.blocks
+  if (!Array.isArray(blocks) || blocks.length === 0 || blocks.length > 200) {
+    throw badRequest('blocks 必须为 1-200 个文本块')
+  }
+  const normalized = blocks.map((block: any) => ({
+    id: typeof block?.id === 'string' ? block.id : '',
+    text: typeof block?.text === 'string' ? block.text : '',
+  }))
+  const totalChars = normalized.reduce((sum, b) => sum + b.text.length, 0)
+  if (totalChars > 50000) throw badRequest('单次分析文本最多 5 万字')
+  return { blocks: normalized }
+}
+
+async function handleExpressionsQuote(data: unknown) {
+  const { blocks } = validateExpressionBlocksPayload(data)
+  const apiUrl = await getApiUrlCached()
+  return fetchProxy(`${apiUrl}/api/expressions/quote`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ blocks }),
+  })
+}
+
+const EXPRESSIONS_ANALYZE_TIMEOUT_MS = 200000
+
+async function handleAiAnalyzeQuote(data: unknown) {
+  const { blocks } = validateExpressionBlocksPayload(data)
+  const selectionText = typeof (data as any)?.selectionText === 'string' ? (data as any).selectionText : undefined
+  const lang = (data as any)?.lang === 'en' ? 'en' : 'zh'
+  const apiUrl = await getApiUrlCached()
+  return fetchProxy(`${apiUrl}/api/ai/analyze/quote`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ blocks, ...(selectionText ? { selectionText } : {}), lang }),
+  })
+}
+
+async function handleAiAnalyze(data: { blocks?: unknown; selectionText?: unknown; lang?: unknown; requestId?: unknown; priceVersion?: unknown; expectedPrice?: unknown } | null) {
+  const { blocks } = validateExpressionBlocksPayload(data)
+  if (!data || typeof data.requestId !== 'string' || !data.requestId) throw badRequest('requestId is required')
+  const selectionText = typeof data.selectionText === 'string' ? data.selectionText : undefined
+  const lang = data.lang === 'en' ? 'en' : 'zh'
+  const apiUrl = await getApiUrlCached()
+  return fetchProxy(`${apiUrl}/api/ai/analyze`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      blocks,
+      ...(selectionText ? { selectionText } : {}),
+      lang,
+      requestId: data.requestId,
+      priceVersion: typeof data.priceVersion === 'string' ? data.priceVersion : '',
+      expectedPrice: typeof data.expectedPrice === 'number' ? data.expectedPrice : undefined,
+    }),
+  }, EXPRESSIONS_ANALYZE_TIMEOUT_MS)
+}
+
+async function handleExpressionsAnalyze(data: { blocks?: unknown; requestId?: unknown; priceVersion?: unknown; expectedPrice?: unknown } | null) {
+  const { blocks } = validateExpressionBlocksPayload(data)
+  if (!data || typeof data.requestId !== 'string' || !data.requestId) throw badRequest('requestId is required')
+  const apiUrl = await getApiUrlCached()
+  return fetchProxy(`${apiUrl}/api/expressions/analyze`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      blocks,
+      requestId: data.requestId,
+      priceVersion: typeof data.priceVersion === 'string' ? data.priceVersion : '',
+      expectedPrice: typeof data.expectedPrice === 'number' ? data.expectedPrice : undefined,
+    }),
+  }, EXPRESSIONS_ANALYZE_TIMEOUT_MS)
 }
 
 async function handleTextCheck(data: { text: string }) {
@@ -753,7 +1187,7 @@ async function handleTextCheck(data: { text: string }) {
   try {
     const response = await fetch(`${apiUrl}/api/check`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Miaob-Client-Version': clientVersionHeader() },
       body: JSON.stringify({
         text: data.text,
         lang: 'zh',

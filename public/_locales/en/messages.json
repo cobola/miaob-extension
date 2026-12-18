@@ -20,6 +20,30 @@
   "panel_miaoben": {
     "message": "📖 Quotebook"
   },
+  "panel_miaobenDue": {
+    "message": "📖 Quotebook · $1"
+  },
+  "panel_miaobenSave": {
+    "message": "Save"
+  },
+  "panel_miaobenSavedBtn": {
+    "message": "Saved"
+  },
+  "panel_miaobenSaving": {
+    "message": "Saving..."
+  },
+  "panel_miaobenSaved": {
+    "message": "Saved · review tomorrow"
+  },
+  "panel_miaobenDuplicate": {
+    "message": "Already in Quotebook"
+  },
+  "panel_miaobenNeedActivation": {
+    "message": "Activate your account to save"
+  },
+  "panel_miaobenSaveFail": {
+    "message": "Failed to save. Please retry"
+  },
   "panel_tabIdiom": {
     "message": "Idioms"
   },
@@ -31,9 +55,6 @@
   },
   "panel_tabExpression": {
     "message": "Highlights"
-  },
-  "panel_quotaNotice": {
-    "message": "$1 expression analyses left today. Get Quotebook for unlimited use"
   },
   "panel_vocabAria": {
     "message": "Reading vocabulary stats for this page"
@@ -107,6 +128,9 @@
   "share_hint": {
     "message": "Scan the QR code to share"
   },
+  "share_reward": {
+    "message": "Shared! Each friend visit via the link earns the sharer +10 credits"
+  },
   "share_copied": {
     "message": "Copied"
   },
@@ -126,7 +150,7 @@
     "message": "Please try again later"
   },
   "activation_cta": {
-    "message": "📱 Activate via WeChat · +100 credits"
+    "message": "📱 Activate via WeChat · +30 now, +70 after 7 days"
   },
   "activation_title": {
     "message": "Activate with WeChat"
@@ -144,7 +168,7 @@
     "message": "Linking account…"
   },
   "activation_success": {
-    "message": "🎉 Activated! +100 credits"
+    "message": "🎉 Activated! +30 now, +70 after 7 days"
   },
   "activation_loadingQr": {
     "message": "Loading QR code…"
@@ -162,7 +186,7 @@
     "message": "Email"
   },
   "popupAct_emailHint": {
-    "message": "We'll email you a 6-digit code. Activate to get +100 credits"
+    "message": "We'll email you a 6-digit code. Activate for +30 credits now and +70 after 7 days"
   },
   "popupAct_activated": {
     "message": "Activated"
@@ -183,7 +207,7 @@
     "message": "🎉 Activated $1"
   },
   "popupAct_bonus": {
-    "message": "+100 credits"
+    "message": "+30 credits now (+70 after 7 days)"
   },
   "popupAct_emailPlaceholder": {
     "message": "Email address"
@@ -231,10 +255,13 @@
     "message": "Collocation"
   },
   "fb_correct": {
-    "message": "Correct +2 credits"
+    "message": "Correct"
   },
   "fb_incorrect": {
-    "message": "Wrong +5 credits"
+    "message": "Wrong"
+  },
+  "fb_submitted": {
+    "message": "Submitted. Credits will be granted after review."
   },
   "popup_loading": {
     "message": "Loading…"
@@ -359,6 +386,15 @@
   "ct_cardAddFail": {
     "message": "Failed to add. Please retry"
   },
+  "ct_miaobenSavedToast": {
+    "message": "Saved · review tomorrow"
+  },
+  "ct_miaobenDuplicateToast": {
+    "message": "Already in Quotebook"
+  },
+  "ct_miaobenView": {
+    "message": "View Quotebook"
+  },
   "ct_cardMeaning": {
     "message": "Meaning"
   },
@@ -381,7 +417,7 @@
     "message": "Loading QR code…"
   },
   "ct_guideHint": {
-    "message": "Scan with WeChat to activate: +100 credits, unlimited saves"
+    "message": "Scan with WeChat to activate: +30 credits now, +70 after 7 days"
   },
   "ct_guideLoadFail": {
     "message": "Failed to load. Refresh and retry"
@@ -396,7 +432,7 @@
     "message": "✓ Scanned! Activating…"
   },
   "ct_guideSuccess": {
-    "message": "🎉 Activated! +100 credits"
+    "message": "🎉 Activated! +30 now, +70 after 7 days"
   },
   "ct_guideFail": {
     "message": "Activation failed. Please retry"
@@ -445,5 +481,431 @@
   },
   "popup_checkinDoneStreak": {
     "message": "Checked in · $1-day streak"
+  },
+  "popup_miaobenTitle": {
+    "message": "Quotebook"
+  },
+  "popup_miaobenDue": {
+    "message": "$1 items due today"
+  },
+  "popup_miaobenDone": {
+    "message": "Today's review is done"
+  },
+  "popup_miaobenEmpty": {
+    "message": "Nothing due today"
+  },
+  "popup_miaobenReview": {
+    "message": "Start review"
+  },
+  "popup_miaobenOpen": {
+    "message": "Open Quotebook"
+  },
+  "popup_promoTitle": {
+    "message": "Promo code"
+  },
+  "popup_promoPlaceholder": {
+    "message": "Have a promo code?"
+  },
+  "popup_promoBtn": {
+    "message": "Redeem"
+  },
+  "popup_promoBusy": {
+    "message": "Redeeming..."
+  },
+  "popup_promoSuccess": {
+    "message": "Redeemed +$1 credits"
+  },
+  "popup_promoFailed": {
+    "message": "Redeem failed: $1"
+  },
+  "credits_recharge": {
+    "message": "Top up"
+  },
+  "credits_logs": {
+    "message": "Credit history"
+  },
+  "panel_creditsLocked": {
+    "message": "$1 credits locked until activation"
+  },
+  "panel_activationRequired": {
+    "message": "Activate your account to use AI features"
+  },
+  "panel_errorGeneric": {
+    "message": "Something went wrong. Please retry"
+  },
+  "panel_aiTools": {
+    "message": "AI analysis"
+  },
+  "panel_aiTabExpr": {
+    "message": "Highlights"
+  },
+  "panel_aiTabLlm": {
+    "message": "Deep check"
+  },
+  "panel_aiPrice": {
+    "message": "$1 credits"
+  },
+  "panel_aiHint": {
+    "message": "Highlights + deep check in one run: highlights cover the whole page (≤50k chars); deep check covers the page or selection (≤20k chars; long pages check the first 20k only)"
+  },
+  "panel_aiStartBtn": {
+    "message": "Start AI analysis"
+  },
+  "panel_aiQuoting": {
+    "message": "Calculating..."
+  },
+  "panel_aiAnalyzing": {
+    "message": "Analyzing..."
+  },
+  "panel_aiConfirm": {
+    "message": "Spend $1 credits and analyze"
+  },
+  "panel_aiQuoteInfo": {
+    "message": "Whole page $1 chars · $2 credits · balance $3"
+  },
+  "panel_aiSelectionNotice": {
+    "message": "Deep check scope: selection ($1 chars)"
+  },
+  "panel_aiDeepTruncated": {
+    "message": "Page exceeds 20k chars; deep check covers the first 20k only. Highlights analyzed the whole page."
+  },
+  "panel_aiResultTitle": {
+    "message": "AI analysis complete"
+  },
+  "panel_aiResultErrors": {
+    "message": "Errors $1"
+  },
+  "panel_aiResultExprs": {
+    "message": "Highlights $1"
+  },
+  "panel_aiNoExpressions": {
+    "message": "No expression highlights found on this page"
+  },
+  "panel_errorSubmitBtn": {
+    "message": "Submit +1"
+  },
+  "panel_errorSubmittedBtn": {
+    "message": "Submitted"
+  },
+  "panel_errorSubmittedReward": {
+    "message": "Error submitted, +$1 credits"
+  },
+  "panel_errorSubmitFailed": {
+    "message": "Submit failed: $1"
+  },
+  "panel_errorDuplicate": {
+    "message": "This error has already been submitted"
+  },
+  "panel_exprCta": {
+    "message": "✨ AI expression highlights · $1 credits"
+  },
+  "panel_exprHint": {
+    "message": "Whole page up to 50k chars analyzed in one go; cache hits free"
+  },
+  "panel_exprAnalyzeBtn": {
+    "message": "Analyze highlights"
+  },
+  "panel_exprQuoting": {
+    "message": "Fetching quote…"
+  },
+  "panel_exprAnalyzing": {
+    "message": "Analyzing highlights…"
+  },
+  "panel_exprQuoteInfo": {
+    "message": "$1 block(s) · $2 cached skipped · $3 credits · balance $4"
+  },
+  "panel_exprQuoteInfoSimple": {
+    "message": "Analyze the whole page ($1 chars) · $2 credits · balance $3"
+  },
+  "panel_exprTruncated": {
+    "message": "The page exceeds 50k chars; only the first 50k chars will be analyzed"
+  },
+  "panel_exprConfirm": {
+    "message": "Confirm analysis ($1 credits)"
+  },
+  "panel_exprCancel": {
+    "message": "Cancel"
+  },
+  "panel_exprAppliedFree": {
+    "message": "Cache hit · 0 credits spent"
+  },
+  "panel_exprAppliedPaid": {
+    "message": "Analysis complete, $1 credits deducted"
+  },
+  "panel_exprRemaining": {
+    "message": "$1 block(s) left"
+  },
+  "panel_exprContinue": {
+    "message": "Analyze next batch ($1 credits)"
+  },
+  "panel_exprNoBlocks": {
+    "message": "No analyzable text on this page"
+  },
+  "panel_exprEmpty": {
+    "message": "No expression highlights yet. Use the AI analysis button above."
+  },
+  "panel_exprVoteActivation": {
+    "message": "Activate your account to vote"
+  },
+  "panel_voteReward": {
+    "message": "Vote recorded: +1 credit (max 10 rewarded votes/day)"
+  },
+  "panel_llmCta": {
+    "message": "AI deep check · $1 credits"
+  },
+  "panel_llmHint": {
+    "message": "Current page or selected text · up to 20,000 chars"
+  },
+  "panel_llmStartBtn": {
+    "message": "Deep check"
+  },
+  "panel_llmQuoting": {
+    "message": "Fetching quote…"
+  },
+  "panel_llmAnalyzing": {
+    "message": "AI is checking (about 10–60s)…"
+  },
+  "panel_llmSourceLabel": {
+    "message": "$1"
+  },
+  "panel_llmSourceSelection": {
+    "message": "Selected text"
+  },
+  "panel_llmSourcePage": {
+    "message": "Page content"
+  },
+  "panel_llmQuoteInfo": {
+    "message": "$1 chars · $2 credits · balance $3"
+  },
+  "panel_llmQuoteInfoCached": {
+    "message": "$1 chars · cache hit, 0 credits · balance $2"
+  },
+  "panel_llmConfirm": {
+    "message": "Start check ($1 credits)"
+  },
+  "panel_llmConfirmFree": {
+    "message": "View cached result (0 credits)"
+  },
+  "panel_llmResultTitle": {
+    "message": "AI deep check result"
+  },
+  "panel_llmResultFree": {
+    "message": "Cached result · free"
+  },
+  "panel_llmResultPaid": {
+    "message": "Done · $1 credits deducted"
+  },
+  "panel_aiRefundHint": {
+    "message": "Credits are refunded automatically when no errors or expression highlights are found"
+  },
+  "panel_aiNoResultFree": {
+    "message": "No results · not charged"
+  },
+  "panel_aiNoResultNotice": {
+    "message": "Check complete. No errors or expression highlights found; no credits were charged."
+  },
+  "panel_aiNoResultRefunded": {
+    "message": "Check complete. No errors or expression highlights found; no credits were charged ($1 credits refunded)."
+  },
+  "panel_llmNoErrors": {
+    "message": "No issues found"
+  },
+  "panel_llmTooLong": {
+    "message": "Text is too long ($1 chars; max 20,000). Select a shorter passage."
+  },
+  "panel_llmEmptyText": {
+    "message": "No text to check"
+  },
+  "panel_llmClose": {
+    "message": "Close"
+  },
+  "panel_pricingUnavailable": {
+    "message": "Unable to load current pricing. Please retry."
+  },
+  "panel_retryPricing": {
+    "message": "Retry"
+  },
+  "panel_pricingLoading": {
+    "message": "Loading pricing…"
+  },
+  "paid_errorTitle": {
+    "message": "Request failed"
+  },
+  "paid_insufficientTitle": {
+    "message": "Not enough credits"
+  },
+  "paid_insufficientActivated": {
+    "message": "Current balance: $1 credits. Check in for +5, top up, or view credit history."
+  },
+  "paid_insufficientUnactivated": {
+    "message": "Activate your account first: get +30 now and +70 after 7 days."
+  },
+  "paid_checkinHint": {
+    "message": "Daily check-in gives +5 credits in the extension popup."
+  },
+  "paid_upgradeRequired": {
+    "message": "Please upgrade Miaob"
+  },
+  "paid_upgradeCta": {
+    "message": "Upgrade"
+  },
+  "paid_reconfirm": {
+    "message": "Re-quote and confirm"
+  },
+  "paid_refunded": {
+    "message": "Credits refunded"
+  },
+  "paid_networkError": {
+    "message": "Network error or timeout. Please retry."
+  },
+  "paid_retrySameRequest": {
+    "message": "Retry (no double charge)"
+  },
+  "paid_priceChanged": {
+    "message": "Price updated. Please confirm again."
+  },
+  "paid_inFlight": {
+    "message": "A previous request is still running. Please wait."
+  },
+  "paid_requestRefunded": {
+    "message": "This request failed and was refunded. Please confirm again."
+  },
+  "paid_requestConflict": {
+    "message": "Request parameters changed. Please start again."
+  },
+  "paid_rateLimited": {
+    "message": "Too many requests. Please try again later."
+  },
+  "minutes_title": {
+    "message": "Miaob Minutes"
+  },
+  "minutes_subtitle": {
+    "message": "Summarize Feishu Minutes transcript"
+  },
+  "minutes_close": {
+    "message": "Close"
+  },
+  "minutes_copy": {
+    "message": "Copy"
+  },
+  "minutes_copied": {
+    "message": "Copied"
+  },
+  "minutes_regenerate": {
+    "message": "Regenerate"
+  },
+  "minutes_regenerateTitle": {
+    "message": "Read transcript and regenerate with a new confirmed price"
+  },
+  "minutes_loadingTranscriptTitle": {
+    "message": "Reading transcript"
+  },
+  "minutes_loadingTranscriptDetail": {
+    "message": "$1 paragraphs · $2 characters"
+  },
+  "minutes_quoting": {
+    "message": "Fetching quote…"
+  },
+  "minutes_quoteTitle": {
+    "message": "Ready to generate"
+  },
+  "minutes_quoteInfo": {
+    "message": "$1 characters · $2 credits · balance $3"
+  },
+  "minutes_quoteCached": {
+    "message": "$1 characters · cached, view for 0 credits · balance $2"
+  },
+  "minutes_generateCta": {
+    "message": "Generate summary ($1 credits)"
+  },
+  "minutes_regenerateCta": {
+    "message": "Regenerate ($1 credits)"
+  },
+  "minutes_viewCachedCta": {
+    "message": "View cached summary (0 credits)"
+  },
+  "minutes_cancel": {
+    "message": "Cancel"
+  },
+  "minutes_generatingTitle": {
+    "message": "Generating summary"
+  },
+  "minutes_generatingDetail": {
+    "message": "Long meetings take about 15–40s…"
+  },
+  "minutes_errorTitle": {
+    "message": "Generation failed"
+  },
+  "minutes_retry": {
+    "message": "Retry"
+  },
+  "minutes_transcriptTooShort": {
+    "message": "Transcript is too short to summarize"
+  },
+  "minutes_transcriptTooLong": {
+    "message": "Transcript is too long (max 120,000 chars)"
+  },
+  "minutes_activationTitle": {
+    "message": "Activate to use Minutes summary"
+  },
+  "minutes_activationDesc": {
+    "message": "Get +30 credits now and +70 after 7 days (+110 including registration)."
+  },
+  "minutes_footerHint": {
+    "message": "Generated by Miaob AI. Please verify key details."
+  },
+  "minutes_costCached": {
+    "message": "Cache hit · 0 credits spent"
+  },
+  "minutes_costPaid": {
+    "message": "$1 credits spent · balance $2"
+  },
+  "minutes_todo": {
+    "message": "Action items"
+  },
+  "minutes_noTodo": {
+    "message": "No action items"
+  },
+  "minutes_emptyTitle": {
+    "message": "Read transcript & get a free quote"
+  },
+  "minutes_emptyDesc": {
+    "message": "Reading the transcript is free; credits are only charged after you confirm."
+  },
+  "minutes_readQuote": {
+    "message": "Read transcript & quote"
+  },
+  "popup_creditsPending": {
+    "message": "$1 credits locked until activation"
+  },
+  "popup_activateCta": {
+    "message": "Activate"
+  },
+  "popup_checkinFailed": {
+    "message": "Check-in failed. Please retry."
+  },
+  "popupAct_bonusHint": {
+    "message": "Get +30 credits immediately and +70 after 7 days (100 total)"
+  },
+  "panel_fabMinutes": {
+    "message": "Minutes"
+  },
+  "panel_fabMiaob": {
+    "message": "Miaob"
+  },
+  "panel_fabMinutesTitle": {
+    "message": "Generate meeting summary with Miaob"
+  },
+  "panel_fabTitle": {
+    "message": "Open Miaob reading report"
+  },
+  "panel_exprName": {
+    "message": "AI expression highlights"
+  },
+  "panel_llmName": {
+    "message": "AI deep check"
+  },
+  "panel_exprContinueNoPrice": {
+    "message": "Analyze next batch"
   }
 }
