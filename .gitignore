@@ -1,7 +1,7 @@
- node_modules
- dist
- *.local
- .DS_Store
- *.log
- .qwen
- miaob-extension-v*.zip
+node_modules
+dist
+*.local
+.DS_Store
+*.log
+.qwen
+miaob-extension-v*.zip
