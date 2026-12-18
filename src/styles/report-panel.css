@@ -728,6 +728,7 @@
   font-size: 14px;
   font-weight: 500;
   line-height: 1.6;
+  text-decoration: none;
 }
 #miaob-panel-root .expression-item .vote-actions {
   display: flex;

@@ -978,7 +978,7 @@ export function ReportPanel({
                       ) : (
                         <div className="report-list">
                           {allExpressions.map((expr) => (
-                            <div key={expr.id} className="report-item" onClick={() => handleItemClick(expr.text, 'expression')}>
+                            <div key={expr.id} className="report-item expression-item" onClick={() => handleItemClick(expr.text, 'expression')}>
                               <span className="report-tag tag-expression">{expressionLabels[expr.type] || expr.type}</span>
                               <div className="report-content"><div className="report-text">{expr.text}</div></div>
                               {renderMiaobenSaveButton('expression', expr.text, { expressionType: expr.type })}
